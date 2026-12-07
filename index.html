@@ -2887,6 +2887,85 @@ function buildTopBarHTML(centerProfileHTML, statsHTML){
         }
     </style>`);
 })();
+// 2. Logika Menu Samping (Garis Tiga ☰) & Zoom Perbesar/Perkecil (Kaca Pembesar 🔍)
+(function initDrawerAndZoom(){
+    if(!document.getElementById('btnOpenDrawer')){
+        document.body.insertAdjacentHTML('beforeend', `
+            <button type="button" id="btnOpenDrawer" class="top-corner-btn" onclick="openSideDrawer()" title="Menu Daftar Bani">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <button type="button" id="btnOpenZoom" class="top-corner-btn" onclick="toggleZoomPanel()" title="Perbesar / Perkecil Tampilan">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <div id="zoomControlPanel">
+                <button type="button" class="b-warn" onclick="adjustTreeZoom(-0.12)" title="Perkecil">➖</button>
+                <span id="zoomLevelText" style="font-size:12px;font-weight:800;min-width:42px;text-align:center">100%</span>
+                <button type="button" onclick="adjustTreeZoom(0.12)" title="Perbesar">➕</button>
+                <button type="button" class="b-blue" onclick="resetTreeZoom()" style="font-size:11px !important">Reset</button>
+            </div>
+            <div id="sideDrawerOverlay" onclick="closeSideDrawer()"></div>
+            <div id="sideDrawer">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(212,175,55,0.35);padding-bottom:10px;margin-bottom:12px">
+                    <span style="font-weight:800;font-size:14px;color:#fde68a">🌳 DAFTAR HALAMAN</span>
+                    <button type="button" onclick="closeSideDrawer()" style="background:transparent !important;color:#ef4444 !important;font-size:20px;padding:0 6px">✕</button>
+                </div>
+                <div id="sideDrawerList"></div>
+            </div>
+        `);
+    }
+})();
+
+let currentTreeScale = 1;
+function toggleZoomPanel(){
+    const p = document.getElementById('zoomControlPanel');
+    p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+}
+function applyTreeZoom(){
+    const treeEl = document.getElementById('familyTree');
+    const lbl = document.getElementById('zoomLevelText');
+    if(treeEl){
+        treeEl.style.zoom = currentTreeScale;
+        if(treeEl.style.zoom === undefined){
+            treeEl.style.transform = `scale(${currentTreeScale})`;
+            treeEl.style.transformOrigin = 'top center';
+        }
+    }
+    if(lbl) lbl.innerText = Math.round(currentTreeScale * 100) + '%';
+}
+function adjustTreeZoom(delta){
+    currentTreeScale = Math.max(0.5, Math.min(1.8, +(currentTreeScale + delta).toFixed(2)));
+    applyTreeZoom();
+}
+function resetTreeZoom(){
+    currentTreeScale = 1;
+    applyTreeZoom();
+}
+
+function openSideDrawer(){
+    document.getElementById('sideDrawerOverlay').style.display = 'block';
+    document.getElementById('sideDrawer').classList.add('open');
+}
+function closeSideDrawer(){
+    document.getElementById('sideDrawerOverlay').style.display = 'none';
+    document.getElementById('sideDrawer').classList.remove('open');
+}
+
+const origRenderDrawer = render;
+render = function(){
+    origRenderDrawer();
+    const listBox = document.getElementById('sideDrawerList');
+    const main = getMain();
+    if(!listBox || !main) return;
+    const list = members.filter(m => m.parentId === main.id);
+    const coupleLabel = (main.spouse && main.spouse.trim() !== '') ? `${main.name} & ${main.spouse}`.toUpperCase() : main.name.toUpperCase();
+    let h = `<button type="button" class="drawer-item ${page==='leluhur'?'act':''}" onclick="goPage('leluhur');closeSideDrawer()">A. LELUHUR ${coupleLabel}</button>`;
+    h += `<button type="button" class="drawer-item ${page==='inti'?'act':''}" onclick="goPage('inti');closeSideDrawer()">B. PUTRA PUTRI ${main.name.toUpperCase()}</button>`;
+    list.forEach((a, i) => {
+        h += `<button type="button" class="drawer-item ${page===a.id?'act':''}" onclick="goPage('${a.id}');closeSideDrawer()">${i+1}. BANI ${a.name}</button>`;
+    });
+    listBox.innerHTML = h;
+    applyTreeZoom();
+};
 
 render();
 </script>
