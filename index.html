@@ -2966,6 +2966,64 @@ render = function(){
     listBox.innerHTML = h;
     applyTreeZoom();
 };
+['#btnOpenDrawer','#btnOpenZoom','#zoomControlPanel','#sideDrawerOverlay','#sideDrawer','#navDrawerBtn','#zoomToggleBtn','#navDropdownMenu','#zoomBarBox'].forEach(s=>document.querySelectorAll(s).forEach(e=>e.remove()));
+document.head.insertAdjacentHTML('beforeend',`<style>
+#pageNav{display:none!important}
+h1#appMainTitle{padding:0 54px!important}
+.fixed-corner{position:fixed!important;top:14px!important;z-index:999!important;width:44px!important;height:44px!important;border-radius:12px!important;background:rgba(13,42,32,.95)!important;border:1.5px solid #d4af37!important;color:#fde68a!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 4px 15px rgba(0,0,0,.45)!important;padding:0!important;cursor:pointer}
+body.light-luxury .fixed-corner{background:rgba(255,255,255,.96)!important;color:#14532d!important}
+#navDropdownMenu{display:none;position:fixed;top:64px;left:14px;z-index:998;width:265px;max-height:75vh;overflow-y:auto;background:rgba(12,36,28,.97);border:1.5px solid #d4af37;border-radius:14px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+body.light-luxury #navDropdownMenu{background:#fff}
+.nd-btn{width:100%!important;text-align:left!important;background:rgba(255,255,255,.07)!important;color:#ecfdf5!important;border:1px solid rgba(212,175,55,.28)!important;padding:9px 12px!important;border-radius:9px!important;margin-bottom:6px!important;font-size:12px!important;display:block!important}
+body.light-luxury .nd-btn{background:#f8fafc!important;color:#14532d!important;border-color:#cbd5e1!important}
+.nd-btn.act{background:linear-gradient(135deg,#5eead4,#2dd4bf)!important;color:#06281e!important;font-weight:800!important}
+body.light-luxury .nd-btn.act{background:linear-gradient(135deg,#15803d,#0f5132)!important;color:#fef08a!important}
+#zoomBarBox{display:none;position:fixed;top:64px;right:14px;z-index:998;background:rgba(12,36,28,.97);border:1.5px solid #d4af37;border-radius:12px;padding:8px 10px;box-shadow:0 10px 25px rgba(0,0,0,.5);align-items:center;gap:6px}
+body.light-luxury #zoomBarBox{background:#fff}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`
+<button type="button" id="navDrawerBtn" class="fixed-corner" style="left:14px" onclick="const m=document.getElementById('navDropdownMenu');m.style.display=m.style.display==='block'?'none':'block'" title="Menu Halaman"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+<button type="button" id="zoomToggleBtn" class="fixed-corner" style="right:14px" onclick="const z=document.getElementById('zoomBarBox');z.style.display=z.style.display==='flex'?'none':'flex'" title="Perbesar / Perkecil"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+<div id="navDropdownMenu"></div>
+<div id="zoomBarBox"><button type="button" class="b-warn" style="padding:5px 10px" onclick="setPageZoom(-0.1)">➖</button><span id="zoomPct" style="font-size:12px;font-weight:800;min-width:40px;text-align:center">100%</span><button type="button" style="padding:5px 10px" onclick="setPageZoom(0.1)">➕</button><button type="button" class="b-blue" style="padding:5px 8px;font-size:11px" onclick="setPageZoom(0)">Reset</button></div>`);
+let pgScale=1;
+function setPageZoom(d){pgScale=d===0?1:Math.max(0.5,Math.min(1.8,+(pgScale+d).toFixed(2)));const b=document.querySelector('.box');if(b)b.style.zoom=pgScale;document.getElementById('zoomPct').innerText=Math.round(pgScale*100)+'%';}
+document.addEventListener('click',e=>{const m=document.getElementById('navDropdownMenu'),b=document.getElementById('navDrawerBtn');if(m&&m.style.display==='block'&&!m.contains(e.target)&&!b.contains(e.target))m.style.display='none';});
+const rMenuHook=render;
+render=function(){rMenuHook();const box=document.getElementById('navDropdownMenu'),m=getMain();if(!box||!m)return;const cp=(m.spouse&&m.spouse.trim())?`${m.name} & ${m.spouse}`.toUpperCase():m.name.toUpperCase();let h=`<button type="button" class="nd-btn ${page==='leluhur'?'act':''}" onclick="goPage('leluhur');document.getElementById('navDropdownMenu').style.display='none'">A. LELUHUR ${cp}</button><button type="button" class="nd-btn ${page==='inti'?'act':''}" onclick="goPage('inti');document.getElementById('navDropdownMenu').style.display='none'">B. PUTRA PUTRI ${m.name.toUpperCase()}</button>`;members.filter(x=>x.parentId===m.id).forEach((a,i)=>{h+=`<button type="button" class="nd-btn ${page===a.id?'act':''}" onclick="goPage('${a.id}');document.getElementById('navDropdownMenu').style.display='none'">${i+1}. BANI ${a.name}</button>`;});box.innerHTML=h;};
+// Menambahkan Animasi Cahaya Emas Memutari Kotak Menu Garis 3 & Kotak Kaca Pembesar
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .fixed-corner {
+        overflow: hidden !important;
+        border: none !important;
+        box-shadow: 0 4px 16px rgba(212, 175, 55, 0.35) !important;
+    }
+    .fixed-corner::before {
+        content: '' !important;
+        position: absolute !important;
+        inset: -16px !important;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%) !important;
+        animation: spinHalo 3.2s linear infinite !important;
+        z-index: 0 !important;
+        pointer-events: none !important;
+    }
+    .fixed-corner::after {
+        content: '' !important;
+        position: absolute !important;
+        inset: 2.5px !important;
+        border-radius: 9.5px !important;
+        background: rgba(13, 42, 32, 0.96) !important;
+        z-index: 1 !important;
+        pointer-events: none !important;
+    }
+    body.light-luxury .fixed-corner::after {
+        background: rgba(255, 255, 255, 0.97) !important;
+    }
+    .fixed-corner svg {
+        position: relative !important;
+        z-index: 2 !important;
+    }
+</style>`);
 
 render();
 </script>
