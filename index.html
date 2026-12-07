@@ -3024,6 +3024,50 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         z-index: 2 !important;
     }
 </style>`);
+// Mengunci Posisi Pasangan (Suami ❤️ Istri) Selalu Sejajar Berdampingan di Semua Halaman Bani & Saat Di-Zoom di HP
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .cg, .bani-unit-box .cg, .tree .cg {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+    @media screen and (max-width: 820px) {
+        .bani-grid-all {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 6px !important;
+            padding: 12px 4px !important;
+            width: 100% !important;
+        }
+        .bani-unit-box {
+            padding: 6px 3px !important;
+            overflow: hidden !important;
+        }
+        .bani-unit-box .cg {
+            padding: 3px 3px !important;
+            gap: 2px !important;
+        }
+        .bani-unit-box .card, .bani-unit-box .scard {
+            min-width: 0 !important;
+            width: 64px !important;
+            max-width: 68px !important;
+            padding: 4px 2px !important;
+        }
+        .bani-unit-box .card img, .bani-unit-box .scard img {
+            width: 30px !important;
+            height: 30px !important;
+        }
+        .bani-unit-box .nm {
+            font-size: 9px !important;
+            line-height: 1.15 !important;
+        }
+    }
+</style>`);
 
 render();
 </script>
