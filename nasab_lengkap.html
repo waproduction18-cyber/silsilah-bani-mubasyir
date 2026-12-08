@@ -1,0 +1,3347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Aplikasi Nasab Keluarga</title>
+<style>
+body{font-family:'Segoe UI',sans-serif;background:#f4f7f6;color:#2c3e50;margin:0;padding:20px}
+h1{text-align:center;color:#2e7d32;margin-bottom:5px}
+.sub{text-align:center;color:#666;margin:0 0 15px}
+.box{max-width:1250px;margin:auto}
+.nav,.bar{display:flex;justify-content:center;gap:8px;margin-bottom:15px;flex-wrap:wrap}
+.nav{background:#fff;padding:12px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.nbtn{background:#eceff1;color:#37474f;border:1px solid #cfd8dc;padding:8px 14px;border-radius:20px;cursor:pointer;font-weight:700}
+.nbtn.act{background:#2e7d32;color:#fff}
+button{background:#2e7d32;color:#fff;border:none;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+.b-blue{background:#1565c0}.b-teal{background:#00695c}.b-purp{background:#5e35b1}.b-warn{background:#ef6c00}.b-dang{background:#c62828}
+.hdr{text-align:center;margin-bottom:15px}
+.badge{display:inline-block;background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;padding:6px 18px;border-radius:20px;font-weight:700}
+.twrap{background:#fff;padding:30px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.08);overflow-x:auto;min-height:350px;display:flex;justify-content:center}
+.tree ul{padding-top:20px;position:relative;display:flex;justify-content:center;padding-left:0}
+.tree li{float:left;text-align:center;list-style:none;position:relative;padding:20px 8px 0}
+.tree li::before,.tree li::after{content:'';position:absolute;top:0;right:50%;border-top:2px solid #bdc3c7;width:50%;height:20px}
+.tree li::after{right:auto;left:50%;border-left:2px solid #bdc3c7}
+.tree li:only-child::after,.tree li:only-child::before{display:none}
+.tree li:only-child{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:2px solid #bdc3c7}
+.tree ul ul::before{content:'';position:absolute;top:0;left:50%;border-left:2px solid #bdc3c7;height:20px}
+.cg{display:inline-flex;align-items:center;gap:6px;background:#fafafa;padding:5px;border-radius:12px;border:1px dashed #ccc}
+.card,.scard{border:2px solid #2e7d32;background:#e8f5e9;padding:8px 12px;border-radius:10px;cursor:pointer;min-width:95px;display:inline-block;transition:transform .2s,box-shadow .2s}
+.scard{border-color:#ef6c00;background:#fff3e0}
+.card:hover,.scard:hover{transform:scale(1.07);box-shadow:0 8px 18px rgba(0,0,0,.18);z-index:10}
+.card img,.scard img{width:48px;height:48px;border-radius:50%;object-fit:cover;margin:0 auto 5px;background:#e0e0e0;display:block;border:2px solid #fff}
+.nm{font-weight:700;font-size:13px;display:block}
+.modal{display:none;position:fixed;z-index:100;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.55);justify-content:center;align-items:center;padding:15px;box-sizing:border-box}
+.mcon{background:#fff;padding:25px;border-radius:12px;width:100%;max-width:440px;position:relative;max-height:90vh;overflow-y:auto}
+.cls{position:absolute;right:15px;top:12px;font-size:22px;cursor:pointer}
+.fg{margin-bottom:10px}.fg label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box}
+.cbox{background:#f1f8e9;border:1px dashed #2e7d32;padding:12px;border-radius:8px;margin:12px 0}
+.brow{display:flex;align-items:center;gap:8px;margin-top:8px}
+#hoverPopup{display:none;position:fixed;z-index:90;background:#fff;border:2px solid #2e7d32;border-radius:14px;padding:14px;width:270px;box-shadow:0 12px 28px rgba(0,0,0,.22);pointer-events:none;transition:opacity .15s}
+.zoom-img{cursor:zoom-in;transition:transform .2s}.zoom-img:hover{transform:scale(1.06)}
+</style>
+</head>
+<body>
+<div class="box">
+<h1 id="appMainTitle">🌳 Silsilah & Nasab Keluarga</h1>
+<p class="sub">Sorot kursor pada profil untuk pratinjau cepat, atau klik untuk mengedit & melihat foto penuh</p>
+<div class="nav" id="pageNav"></div>
+<div class="bar">
+<button onclick="openAddModal()">+ Tambah Anggota</button>
+<button class="b-purp" onclick="openSettingsModal()">⚙️ Atur Nama Keluarga & Tokoh Utama</button>
+<button class="b-blue" onclick="openAncestorModal()">⬆️ Tambah Leluhur Ke Atas</button>
+<button class="b-teal" onclick="exportData()">💾 Simpan Cadangan</button>
+<button class="b-teal" onclick="document.getElementById('impFile').click()">📂 Muat Cadangan</button>
+<input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(event)">
+<button class="b-dang" onclick="clearAllData()">🗑️ Reset Kosong</button>
+</div>
+<div class="hdr"><span class="badge" id="currentPageTitle">Belum Ada Data Keluarga</span></div>
+<div class="twrap"><div class="tree" id="familyTree"></div></div>
+</div>
+
+<!-- Kartu Hover Popup saat disorot kursor -->
+<div id="hoverPopup"></div>
+
+<!-- Lightbox View Foto Penuh -->
+<div class="modal" id="photoViewerModal" style="z-index:200;background:rgba(0,0,0,.85)" onclick="closeModal('photoViewerModal')">
+<div style="text-align:center;max-width:90%;max-height:90%">
+<img id="fullViewImg" style="max-width:100%;max-height:80vh;border-radius:12px;border:3px solid #fff;box-shadow:0 5px 25px rgba(0,0,0,.5)">
+<div id="fullViewCaption" style="color:#fff;font-weight:700;margin-top:10px;font-size:15px"></div>
+<small style="color:#ccc">(Klik di mana saja untuk menutup foto)</small>
+</div>
+</div>
+
+<div class="modal" id="settingsModal"><div class="mcon"><span class="cls" onclick="closeModal('settingsModal')">&times;</span><h3 style="margin-top:0;color:#5e35b1">⚙️ Pengaturan Keluarga</h3><form onsubmit="saveSettings(event)"><div class="fg"><label>Judul Utama / Nama Keluarga Besar</label><input type="text" id="setAppTitle" required></div><div class="fg"><label>Pilih Tokoh Utama (Patokan Keluarga Inti & Per Bani)</label><select id="setMainPerson"></select></div><button type="submit" class="b-purp" style="width:100%">Simpan Pengaturan</button></form></div></div>
+
+<div class="modal" id="detailModal"><div class="mcon"><span class="cls" onclick="closeModal('detailModal')">&times;</span><div style="display:flex;justify-content:center;gap:18px;margin-bottom:12px"><div style="text-align:center"><img id="detPhoto" class="zoom-img" title="Klik untuk perbesar foto" style="width:85px;height:85px;border-radius:50%;object-fit:cover;border:3px solid #2e7d32"><div style="font-size:11px;color:#2e7d32;font-weight:700;margin-top:3px">🔍 Klik Foto</div></div><div id="detSpouseBox" style="text-align:center;display:none"><img id="detSpousePhoto" class="zoom-img" title="Klik untuk perbesar foto pasangan" style="width:85px;height:85px;border-radius:50%;object-fit:cover;border:3px solid #ef6c00"><div style="font-size:11px;color:#e65100;font-weight:700;margin-top:3px">🔍 Foto Pasangan</div></div></div><div style="text-align:center;margin-bottom:12px"><h3 id="detName" style="margin:0 0 2px"></h3><small id="detParent" style="color:#666"></small></div><div style="font-size:14px"><p><strong>💑 Pasangan:</strong> <span id="detSpouse"></span></p><p><strong>📅 Tgl Lahir:</strong> <span id="detDob"></span></p><p><strong>📱 No HP:</strong> <a id="detPhone" style="color:#2e7d32;font-weight:700" target="_blank"></a></p><p><strong>🏠 Alamat:</strong> <span id="detAddress"></span></p></div><div style="margin-top:15px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="b-blue" id="btnOpenBaniPage" style="display:none">📂 Buka Halaman Bani</button><button class="b-warn" id="btnEditMember">✏️ Edit / Tambah Anak</button><button class="b-dang" id="btnDeleteMember">Hapus</button></div></div></div>
+
+<div class="modal" id="addModal"><div class="mcon"><span class="cls" onclick="closeModal('addModal')">&times;</span><h3 id="modalTitle" style="margin-top:0;color:#2e7d32">Tambah Anggota</h3><form id="addForm" onsubmit="saveMember(event)"><input type="hidden" id="inpId"><div class="fg"><label>Nama Lengkap *</label><input type="text" id="inpName" required></div><div class="fg"><label>Foto Profil Anggota (Opsional)</label><input type="file" id="inpPhoto" accept="image/*"></div><div class="fg"><label>Nama Pasangan (Suami / Istri, pisah koma jika lebih dari 1)</label><input type="text" id="inpSpouse" placeholder="Contoh: Suratun, Siti Musyarofah"></div><div class="fg"><label>Foto Pasangan (Opsional)</label><input type="file" id="inpSpousePhoto" accept="image/*"></div><div class="fg"><label>Anak Dari (Orang Tua)</label><select id="inpParent"><option value="">-- Leluhur Paling Atas --</option></select></div><div class="fg"><label>Tanggal Lahir</label><input type="date" id="inpDob"></div><div class="fg"><label>Nomor HP / WhatsApp</label><input type="tel" id="inpPhone"></div><div class="fg"><label>Alamat Lengkap</label><textarea id="inpAddress" rows="2"></textarea></div><div class="cbox"><label style="font-size:13px;font-weight:700;color:#1b5e20;display:block;margin-bottom:6px">👨‍👩‍👧‍👦 Tambah Anak-Anak Sekaligus:</label><div style="display:flex;gap:8px"><input type="number" id="childCount" min="1" max="30" placeholder="Jml anak" style="width:120px;padding:6px;border:1px solid #ccc;border-radius:6px"><button type="button" class="b-blue" onclick="generateChildInputs()">+ Buat Kolom</button></div><div id="childInputsContainer"></div></div><button type="submit" style="width:100%">Simpan Perubahan</button></form></div></div>
+<script>
+const defaultPhoto="data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 24 24' fill='%23888'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/></svg>";
+let members=JSON.parse(localStorage.getItem('nasabUniV4'))||[];
+let cfg=JSON.parse(localStorage.getItem('nasabUniCfgV4'))||{title:"🌳 Silsilah & Nasab Keluarga",mainId:""};
+let page='inti';
+
+function saveAll(){localStorage.setItem('nasabUniV4',JSON.stringify(members));localStorage.setItem('nasabUniCfgV4',JSON.stringify(cfg));}
+function getMain(){if(!members.length)return null;if(cfg.mainId){const c=members.find(m=>m.id===cfg.mainId);if(c)return c;}return members.find(m=>!m.parentId)||members[0];}
+function goPage(p){page=p;hideHover();render();}
+
+function renderNav(){
+    document.getElementById('appMainTitle').innerText=cfg.title||"🌳 Silsilah & Nasab Keluarga";
+    const nav=document.getElementById('pageNav'),main=getMain();
+    if(!main){nav.innerHTML='';return;}
+    const list=members.filter(m=>m.parentId===main.id);
+    let h=`<button class="nbtn ${page==='leluhur'?'act':''}" onclick="goPage('leluhur')">1. Leluhur ${main.name} (Ke Atas)</button><button class="nbtn ${page==='inti'?'act':''}" onclick="goPage('inti')">2. Keluarga Inti ${main.name}</button>`;
+    list.forEach((a,i)=>{h+=`<button class="nbtn ${page===a.id?'act':''}" onclick="goPage('${a.id}')">${i+3}. Bani ${a.name}</button>`;});
+    nav.innerHTML=h;
+}
+
+function showHover(e,id){
+    const m=members.find(x=>x.id===id);if(!m)return;
+    const pop=document.getElementById('hoverPopup');
+    pop.innerHTML=`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px"><img src="${m.photo||defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32"><div><div style="font-weight:700;font-size:14px;color:#1b5e20">${m.name}</div><div style="font-size:11px;color:#666">${m.spouse?'Pasangan: '+m.spouse:'Belum ada pasangan'}</div></div></div><div style="font-size:12px;line-height:1.5"><div><b>📅 Lahir:</b> ${m.dob||'-'}</div><div><b>📱 No HP:</b> ${m.phone||'-'}</div><div><b>🏠 Alamat:</b> ${m.address||'-'}</div><div style="margin-top:6px;color:#2e7d32;font-weight:700;font-size:11px">💡 Klik kartu untuk edit / perbesar foto</div></div>`;
+    pop.style.display='block';moveHover(e);
+}
+function moveHover(e){
+    const pop=document.getElementById('hoverPopup');if(pop.style.display!=='block')return;
+    let x=e.clientX+16,y=e.clientY+16;
+    if(x+285>window.innerWidth)x=e.clientX-290;
+    if(y+180>window.innerHeight)y=e.clientY-180;
+    pop.style.left=x+'px';pop.style.top=y+'px';
+}
+function hideHover(){document.getElementById('hoverPopup').style.display='none';}
+function viewFullPhoto(src,caption){
+    document.getElementById('fullViewImg').src=src||defaultPhoto;
+    document.getElementById('fullViewCaption').innerText=caption||'';
+    document.getElementById('photoViewerModal').style.display='flex';
+}
+function nodeHTML(m,num=null){
+    const badge=num?`<div style="background:#2c3e50;color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;line-height:22px;margin:0 auto 6px">${num}</div>`:'';
+    const ev=`onmouseenter="showHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    if(m.spouse&&m.spouse.trim()!==''){
+        const spouses=m.spouse.split(',').map(s=>s.trim()).filter(Boolean);
+        let spHTML=spouses.map((sp,idx)=>`<div class="scard" style="padding:6px 10px;margin-bottom:3px" ${ev}>${idx===0&&m.spousePhoto?`<img src="${m.spousePhoto}">`:''}<span class="nm">${sp}</span><span style="font-size:10px;color:#e65100;font-weight:700">Pasangan</span></div>`).join('');
+        return `<div style="display:inline-block;text-align:center">${badge}<div class="cg"><div class="card" ${ev}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span></div><span>❤️</span><div style="display:flex;flex-direction:column">${spHTML}</div></div></div>`;
+    }
+    return `<div style="display:inline-block;text-align:center">${badge}<div class="card" ${ev}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span></div></div>`;
+}
+
+function twoRowGridHTML(children){
+    if(!children.length)return '';
+    const cols=children.length<=3?children.length:Math.ceil(children.length/2);
+    let h=`<div style="width:2px;height:22px;background:#bdc3c7;margin:0 auto"></div><div style="display:grid;grid-template-columns:repeat(${cols},minmax(150px,auto));gap:18px 14px;justify-content:center;padding:18px;border-top:2px solid #bdc3c7;border-radius:12px 12px 0 0;background:#fcfdfc">`;
+    children.forEach((c,idx)=>{
+        const cucu=members.filter(x=>x.parentId===c.id);
+        let cucuHTML=cucu.length?`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #a5d6a7;display:flex;flex-wrap:wrap;justify-content:center;gap:6px">`+cucu.map(cc=>`<div style="background:#fff;border:1px solid #81c784;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;font-weight:600" onmouseenter="showHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')">${cc.name}</div>`).join('')+`</div>`:'';
+        h+=`<div style="display:flex;flex-direction:column;align-items:center">${nodeHTML(c,idx+1)}${cucuHTML}</div>`;
+    });
+    return h+'</div>';
+}
+
+function ancHTML(t){let ch=[],c=t,g=0;while(c&&g<30){ch.unshift(c);c=members.find(m=>m.id===c.parentId);g++;}let h='';for(let i=ch.length-1;i>=0;i--)h=(i===ch.length-1)?`<ul><li>${nodeHTML(ch[i])}</li></ul>`:`<ul><li>${nodeHTML(ch[i])}${h}</li></ul>`;return h;}
+
+function renderTree(){
+    const box=document.getElementById('familyTree'),badge=document.getElementById('currentPageTitle'),main=getMain();
+    if(!main){badge.innerText='Belum Ada Data Keluarga';box.innerHTML='<p style="color:#888;text-align:center">Klik <b>"+ Tambah Anggota"</b> untuk mulai mengisi data.</p>';return;}
+    if(page==='leluhur'){badge.innerText=`Silsilah Leluhur ${main.name} & Pasangan (Ke Atas)`;box.innerHTML=ancHTML(main);}
+    else if(page==='inti'){badge.innerText=`Keluarga Inti ${main.name} & Putra-Putrinya`;const anak=members.filter(m=>m.parentId===main.id);box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(main)}${twoRowGridHTML(anak)}</div>`;}
+    else{const head=members.find(m=>m.id===page);if(!head){page='inti';render();return;}badge.innerText=`Silsilah Bani ${head.name} (Anak & Cucu)`;const anak=members.filter(m=>m.parentId===head.id);box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(head)}${twoRowGridHTML(anak)}</div>`;}
+}
+function render(){renderNav();renderTree();}
+
+function openSettingsModal(){document.getElementById('setAppTitle').value=cfg.title;const s=document.getElementById('setMainPerson');s.innerHTML='<option value="">-- Otomatis (Leluhur Paling Atas) --</option>';members.forEach(m=>{s.innerHTML+=`<option value="${m.id}">${m.name}</option>`;});s.value=cfg.mainId||'';document.getElementById('settingsModal').style.display='flex';}
+function saveSettings(e){e.preventDefault();cfg.title=document.getElementById('setAppTitle').value.trim()||"🌳 Silsilah & Nasab Keluarga";cfg.mainId=document.getElementById('setMainPerson').value;page='inti';saveAll();render();closeModal('settingsModal');}
+
+function showDet(id){
+    const m=members.find(x=>x.id===id);if(!m)return;const main=getMain(),par=members.find(x=>x.id===m.parentId);
+    const pImg=document.getElementById('detPhoto');pImg.src=m.photo||defaultPhoto;pImg.onclick=()=>viewFullPhoto(m.photo||defaultPhoto,m.name);
+    const spBox=document.getElementById('detSpouseBox'),spImg=document.getElementById('detSpousePhoto');
+    if(m.spouse&&m.spouse.trim()!==''){spBox.style.display='block';spImg.src=m.spousePhoto||defaultPhoto;spImg.onclick=()=>viewFullPhoto(m.spousePhoto||defaultPhoto,'Pasangan: '+m.spouse);}else spBox.style.display='none';
+    document.getElementById('detName').innerText=m.name;document.getElementById('detParent').innerText=par?`Putra/Putri dari: ${par.name}`:'Leluhur Utama';
+    document.getElementById('detSpouse').innerText=m.spouse||'-';document.getElementById('detDob').innerText=m.dob||'-';
+    const ph=document.getElementById('detPhone');if(m.phone){let w=m.phone.replace(/[^0-9]/g,'');if(w.startsWith('0'))w='62'+w.slice(1);ph.innerText=m.phone+' (Chat WA)';ph.href=`https://wa.me{w}`;}else{ph.innerText='-';ph.removeAttribute('href');}
+    document.getElementById('detAddress').innerText=m.address||'-';
+    const bBani=document.getElementById('btnOpenBaniPage');if(main&&m.parentId===main.id){bBani.style.display='inline-block';bBani.innerText=`📂 Buka Halaman Bani ${m.name}`;bBani.onclick=()=>{closeModal('detailModal');goPage(m.id);};}else bBani.style.display='none';
+    document.getElementById('btnEditMember').onclick=()=>{closeModal('detailModal');openEditModal(id);};document.getElementById('btnDeleteMember').onclick=()=>{deleteMember(id);};document.getElementById('detailModal').style.display='flex';
+}
+
+function fillParent(ex=null){const s=document.getElementById('inpParent');s.innerHTML='<option value="">-- Leluhur Paling Atas --</option>';members.forEach(m=>{if(m.id!==ex)s.innerHTML+=`<option value="${m.id}">${m.name}</option>`;});}
+function generateChildInputs(){const c=parseInt(document.getElementById('childCount').value)||0,box=document.getElementById('childInputsContainer');if(c<1){alert('Minimal 1 anak');return;}let h='';for(let i=1;i<=c;i++)h+=`<div class="brow"><span style="font-weight:700;color:#2e7d32;width:22px">${i}.</span><input type="text" class="c-inp" placeholder="Nama anak ke-${i}"></div>`;box.innerHTML=h;}
+function openAddModal(){document.getElementById('modalTitle').innerText='Tambah Anggota';document.getElementById('inpId').value='';fillParent();document.getElementById('addForm').reset();document.getElementById('childInputsContainer').innerHTML='';document.getElementById('addModal').style.display='flex';}
+function openAncestorModal(){const m=getMain();if(!m){openAddModal();return;}alert(`Cara menambah ayah/leluhur di atas ${m.name}:\n1. Tambah nama Ayah/Kakek dengan Orang Tua: "-- Leluhur Paling Atas --".\n2. Klik kartu ${m.name} -> Edit -> ubah "Anak Dari" menjadi nama Ayah tersebut.`);openAddModal();}
+function openEditModal(id){const m=members.find(x=>x.id===id);if(!m)return;document.getElementById('modalTitle').innerText='Edit Data & Tambah Anak';document.getElementById('inpId').value=m.id;fillParent(id);document.getElementById('inpName').value=m.name;document.getElementById('inpSpouse').value=m.spouse||'';document.getElementById('inpParent').value=m.parentId||'';document.getElementById('inpDob').value=m.dob||'';document.getElementById('inpPhone').value=m.phone||'';document.getElementById('inpAddress').value=m.address||'';document.getElementById('inpPhoto').value='';document.getElementById('inpSpousePhoto').value='';document.getElementById('childCount').value='';document.getElementById('childInputsContainer').innerHTML='';document.getElementById('addModal').style.display='flex';}
+function closeModal(id){document.getElementById(id).style.display='none';}
+function compressImg(file,cb){if(!file){cb(null);return;}const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const cv=document.createElement('canvas'),mx=300;let w=img.width,h=img.height;if(w>h){if(w>mx){h*=mx/w;w=mx;}}else{if(h>mx){w*=mx/h;h=mx;}}cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);cb(cv.toDataURL('image/jpeg',0.75));};img.src=e.target.result;};r.readAsDataURL(file);}
+
+function saveMember(e){
+    e.preventDefault();const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value,parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value,address=document.getElementById('inpAddress').value,file1=document.getElementById('inpPhoto').files[0],file2=document.getElementById('inpSpousePhoto').files[0],cInps=document.querySelectorAll('.c-inp');
+    compressImg(file1,pic1=>{compressImg(file2,pic2=>{
+        try{
+            const tid=id||Date.now().toString();
+            if(id){const idx=members.findIndex(x=>x.id===id);if(idx!==-1)members[idx]={...members[idx],name,spouse,parentId,dob,phone,address,photo:pic1||members[idx].photo,spousePhoto:pic2||members[idx].spousePhoto};}
+            else members.push({id:tid,parentId,name,spouse,dob,phone,address,photo:pic1||defaultPhoto,spousePhoto:pic2||''});
+            cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,spouse:'',dob:'',phone:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+            saveAll();render();closeModal('addModal');
+        }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+    });});
+}
+
+function deleteMember(id){if(confirm('Yakin hapus anggota ini?')){members=members.filter(m=>m.id!==id&&m.parentId!==id);saveAll();render();closeModal('detailModal');}}
+function clearAllData(){if(confirm('Kosongkan semua data?')){members=[];cfg={title:"🌳 Silsilah & Nasab Keluarga",mainId:""};page='inti';saveAll();render();}}
+function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({config:cfg,members},null,2)],{type:'application/json'}));a.download='backup_silsilah.json';a.click();}
+function importData(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(Array.isArray(d))members=d;else if(d&&Array.isArray(d.members)){members=d.members;if(d.config)cfg=d.config;}saveAll();render();alert('Data cadangan berhasil dimuat!');}catch(err){alert('File tidak valid.');}};r.readAsText(f);}
+
+function twoRowGridHTML(children){
+    if(!children.length)return '';
+    const cols=children.length<=3?children.length:Math.ceil(children.length/2);
+    let h=`<div style="width:2px;height:22px;background:#bdc3c7;margin:0 auto"></div><div style="display:grid;grid-template-columns:repeat(${cols},minmax(160px,auto));gap:18px 14px;justify-content:center;padding:18px;border-top:2px solid #bdc3c7;border-radius:12px 12px 0 0;background:#fcfdfc">`;
+    children.forEach((c,idx)=>{
+        const cucu=members.filter(x=>x.parentId===c.id);
+        let cucuHTML='';
+        if(cucu.length){
+            cucuHTML=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #a5d6a7;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">`+
+            cucu.map(cc=>{
+                const evCucu=`onmouseenter="showHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const cicit=members.filter(z=>z.parentId===cc.id);
+                let spCircle=(cc.spouse&&cc.spouse.trim()!=='')?`<span style="font-size:10px;align-self:center">❤️</span><div style="text-align:center"><img src="${cc.spousePhoto||defaultPhoto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00;background:#fff3e0;display:block;margin:0 auto"><div style="font-size:10px;font-weight:700;color:#e65100;margin-top:2px;max-width:58px;line-height:1.1">${cc.spouse.split(',')[0]}</div></div>`:'';
+                let cicitHTML=cicit.length?`<div style="margin-top:5px;padding-top:4px;border-top:1px dotted #ccc;display:flex;flex-wrap:wrap;justify-content:center;gap:4px">`+
+                    cicit.map(ct=>`<div style="background:#fff;border:1px solid #81c784;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;font-weight:600;color:#1b5e20" onmouseenter="showHover(event,'${ct.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${ct.id}')">${ct.name}</div>`).join('')+`</div>`:'';
+                return `<div style="display:flex;flex-direction:column;align-items:center;background:#f9fbe7;padding:6px 8px;border-radius:10px;border:1px solid #dcedc8">
+                    <div style="display:flex;align-items:flex-start;gap:4px;cursor:pointer" ${evCucu}>
+                        <div style="text-align:center">
+                            <img src="${cc.photo||defaultPhoto}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32;background:#e8f5e9;display:block;margin:0 auto">
+                            <div style="font-size:10px;font-weight:700;color:#2c3e50;margin-top:2px;max-width:60px;line-height:1.1">${cc.name}</div>
+                        </div>
+                        ${spCircle}
+                    </div>
+                    ${cicitHTML}
+                </div>`;
+            }).join('')+`</div>`;
+        }
+        h+=`<div style="display:flex;flex-direction:column;align-items:center">${nodeHTML(c,idx+1)}${cucuHTML}</div>`;
+    });
+    return h+'</div>';
+}
+function twoRowGridHTML(children, isIntiPage = false){
+    if(!children.length)return '';
+    const cols=children.length<=3?children.length:Math.ceil(children.length/2);
+    let h=`<div style="width:2px;height:22px;background:#bdc3c7;margin:0 auto"></div><div style="display:grid;grid-template-columns:repeat(${cols},minmax(160px,auto));gap:18px 14px;justify-content:center;padding:18px;border-top:2px solid #bdc3c7;border-radius:12px 12px 0 0;background:#fcfdfc">`;
+    children.forEach((c,idx)=>{
+        const cucu=members.filter(x=>x.parentId===c.id);
+        let subHTML='';
+        if(isIntiPage){
+            const txt=cucu.length?`👨‍👩‍👧‍👦 ${cucu.length} Anak (Lihat Bani)`:'Belum ada data anak';
+            const bg=cucu.length?'#e8f5e9':'#f5f5f5';
+            const clr=cucu.length?'#1b5e20':'#777';
+            subHTML=`<div onclick="goPage('${c.id}')" style="margin-top:8px;background:${bg};color:${clr};border:1px solid #c8e6c9;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">${txt}</div>`;
+        }else if(cucu.length){
+            subHTML=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #a5d6a7;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">`+
+            cucu.map(cc=>{
+                const evCucu=`onmouseenter="showHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const cicit=members.filter(z=>z.parentId===cc.id);
+                let spCircle=(cc.spouse&&cc.spouse.trim()!=='')?`<span style="font-size:10px;align-self:center">❤️</span><div style="text-align:center"><img src="${cc.spousePhoto||defaultPhoto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00;background:#fff3e0;display:block;margin:0 auto"><div style="font-size:10px;font-weight:700;color:#e65100;margin-top:2px;max-width:58px;line-height:1.1">${cc.spouse.split(',')[0]}</div></div>`:'';
+                let cicitHTML=cicit.length?`<div style="margin-top:5px;padding-top:4px;border-top:1px dotted #ccc;display:flex;flex-wrap:wrap;justify-content:center;gap:4px">`+
+                    cicit.map(ct=>`<div style="background:#fff;border:1px solid #81c784;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;font-weight:600;color:#1b5e20" onmouseenter="showHover(event,'${ct.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${ct.id}')">${ct.name}</div>`).join('')+`</div>`:'';
+                return `<div style="display:flex;flex-direction:column;align-items:center;background:#f9fbe7;padding:6px 8px;border-radius:10px;border:1px solid #dcedc8"><div style="display:flex;align-items:flex-start;gap:4px;cursor:pointer" ${evCucu}><div style="text-align:center"><img src="${cc.photo||defaultPhoto}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32;background:#e8f5e9;display:block;margin:0 auto"><div style="font-size:10px;font-weight:700;color:#2c3e50;margin-top:2px;max-width:60px;line-height:1.1">${cc.name}</div></div>${spCircle}</div>${cicitHTML}</div>`;
+            }).join('')+`</div>`;
+        }
+        h+=`<div style="display:flex;flex-direction:column;align-items:center">${nodeHTML(c,idx+1)}${subHTML}</div>`;
+    });
+    return h+'</div>';
+}
+
+function renderTree(){
+    const box=document.getElementById('familyTree'),badge=document.getElementById('currentPageTitle'),main=getMain();
+    if(!main){badge.innerText='Belum Ada Data Keluarga';box.innerHTML='<p style="color:#888;text-align:center">Klik <b>"+ Tambah Anggota"</b> untuk mulai mengisi data.</p>';return;}
+    if(page==='leluhur'){badge.innerText=`Silsilah Leluhur ${main.name} & Pasangan (Ke Atas)`;box.innerHTML=ancHTML(main);}
+    else if(page==='inti'){badge.innerText=`Keluarga Inti ${main.name} & Putra-Putrinya`;const anak=members.filter(m=>m.parentId===main.id);box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(main)}${twoRowGridHTML(anak,true)}</div>`;}
+    else{const head=members.find(m=>m.id===page);if(!head){page='inti';render();return;}badge.innerText=`Silsilah Bani ${head.name} (Anak & Cucu)`;const anak=members.filter(m=>m.parentId===head.id);box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(head)}${twoRowGridHTML(anak,false)}</div>`;}
+}
+
+if(!document.getElementById('cropModal')){
+    document.body.insertAdjacentHTML('beforeend',`
+    <div class="modal" id="cropModal" style="z-index:250">
+        <div class="mcon" style="text-align:center;max-width:360px">
+            <h3 style="margin-top:0;color:#2e7d32">✂️ Potong Foto Wajah</h3>
+            <p style="font-size:12px;color:#666;margin:0 0 8px">Geser foto & atur zoom hingga wajah pas di dalam lingkaran</p>
+            <div class="crop-box" id="cropBox" style="position:relative;width:260px;height:260px;margin:10px auto;border:2px solid #2e7d32;border-radius:12px;overflow:hidden;background:#222;cursor:grab">
+                <canvas id="cropCanvas" width="260" height="260"></canvas>
+                <div style="position:absolute;top:15px;left:15px;width:230px;height:230px;border-radius:50%;border:3px dashed #fff;box-shadow:0 0 0 999px rgba(0,0,0,.52);pointer-events:none"></div>
+            </div>
+            <div style="margin:10px 0;display:flex;align-items:center;gap:8px;justify-content:center">
+                <span style="font-size:12px;font-weight:700">🔍 Zoom:</span>
+                <input type="range" id="cropZoom" min="0.15" max="4" step="0.05" value="1" style="width:170px" oninput="drawCrop()">
+            </div>
+            <div style="display:flex;gap:8px;justify-content:center">
+                <button type="button" class="b-dang" onclick="cancelCrop()">Batal</button>
+                <button type="button" onclick="applyCrop()">✅ Potong & Gunakan</button>
+            </div>
+        </div>
+    </div>`);
+}
+document.getElementById('inpPhoto').onchange=e=>startCrop(e,'main');
+if(document.getElementById('inpSpousePhoto'))document.getElementById('inpSpousePhoto').onchange=e=>startCrop(e,'spouse');
+
+let croppedMain='',croppedSpouse='',cropTarget='',cropImg=null,cX=0,cY=0,drag=false,sX=0,sY=0;
+
+function startCrop(e,target){
+    const file=e.target.files[0];if(!file)return;
+    cropTarget=target;
+    const r=new FileReader();
+    r.onload=ev=>{
+        cropImg=new Image();
+        cropImg.onload=()=>{
+            const z=Math.max(230/cropImg.width,230/cropImg.height);
+            document.getElementById('cropZoom').value=z.toFixed(2);
+            cX=(260-cropImg.width*z)/2;cY=(260-cropImg.height*z)/2;
+            document.getElementById('cropModal').style.display='flex';
+            drawCrop();
+        };
+        cropImg.src=ev.target.result;
+    };
+    r.readAsDataURL(file);
+}
+
+function drawCrop(){
+    if(!cropImg)return;
+    const cv=document.getElementById('cropCanvas'),ctx=cv.getContext('2d'),z=parseFloat(document.getElementById('cropZoom').value);
+    ctx.clearRect(0,0,260,260);
+    ctx.drawImage(cropImg,cX,cY,cropImg.width*z,cropImg.height*z);
+}
+
+const activeCropBox=document.getElementById('cropBox');
+if(activeCropBox){
+    activeCropBox.onmousedown=e=>{drag=true;sX=e.clientX-cX;sY=e.clientY-cY;};
+    window.onmousemove=e=>{if(drag){cX=e.clientX-sX;cY=e.clientY-sY;drawCrop();}};
+    window.onmouseup=()=>{drag=false;};
+}
+
+function cancelCrop(){
+    document.getElementById('cropModal').style.display='none';
+    if(cropTarget==='main')document.getElementById('inpPhoto').value='';
+    else if(document.getElementById('inpSpousePhoto'))document.getElementById('inpSpousePhoto').value='';
+}
+
+function applyCrop(){
+    const out=document.createElement('canvas');out.width=260;out.height=260;
+    const octx=out.getContext('2d'),z=parseFloat(document.getElementById('cropZoom').value);
+    octx.drawImage(cropImg,cX-15,cY-15,cropImg.width*z,cropImg.height*z);
+    const dataUrl=out.toDataURL('image/jpeg',0.82);
+    if(cropTarget==='main'){
+        croppedMain=dataUrl;
+        if(document.getElementById('prevMainImg')){document.getElementById('prevMainImg').src=dataUrl;document.getElementById('prevMainBox').style.display='flex';}
+    }else{
+        croppedSpouse=dataUrl;
+        if(document.getElementById('prevSpouseImg')){document.getElementById('prevSpouseImg').src=dataUrl;document.getElementById('prevSpouseBox').style.display='flex';}
+    }
+    document.getElementById('cropModal').style.display='none';
+}
+
+document.getElementById('inpPhoto').onchange=e=>startCrop(e,'main');
+if(document.getElementById('inpSpousePhoto'))document.getElementById('inpSpousePhoto').onchange=e=>startCrop(e,'spouse');
+
+function openAddModal(){
+    croppedMain='';croppedSpouse='';
+    document.getElementById('modalTitle').innerText='Tambah Anggota';
+    document.getElementById('inpId').value='';
+    fillParent();
+    document.getElementById('addForm').reset();
+    document.getElementById('childInputsContainer').innerHTML='';
+    document.getElementById('addModal').style.display='flex';
+}
+function openEditModal(id){
+    croppedMain='';croppedSpouse='';
+    const m=members.find(x=>x.id===id);if(!m)return;
+    document.getElementById('modalTitle').innerText='Edit Data & Tambah Anak';
+    document.getElementById('inpId').value=m.id;
+    fillParent(id);
+    document.getElementById('inpName').value=m.name;
+    document.getElementById('inpSpouse').value=m.spouse||'';
+    document.getElementById('inpParent').value=m.parentId||'';
+    document.getElementById('inpDob').value=m.dob||'';
+    document.getElementById('inpPhone').value=m.phone||'';
+    document.getElementById('inpAddress').value=m.address||'';
+    document.getElementById('inpPhoto').value='';
+    if(document.getElementById('inpSpousePhoto'))document.getElementById('inpSpousePhoto').value='';
+    document.getElementById('childCount').value='';
+    document.getElementById('childInputsContainer').innerHTML='';
+    document.getElementById('addModal').style.display='flex';
+}
+function saveMember(e){
+    e.preventDefault();
+    const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value,parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value,address=document.getElementById('inpAddress').value,cInps=document.querySelectorAll('.c-inp');
+    try{
+        const tid=id||Date.now().toString();
+        if(id){
+            const idx=members.findIndex(x=>x.id===id);
+            if(idx!==-1)members[idx]={...members[idx],name,spouse,parentId,dob,phone,address,photo:croppedMain||members[idx].photo,spousePhoto:croppedSpouse||members[idx].spousePhoto};
+        }else{
+            members.push({id:tid,parentId,name,spouse,dob,phone,address,photo:croppedMain||defaultPhoto,spousePhoto:croppedSpouse||''});
+        }
+        cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,spouse:'',dob:'',phone:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+        croppedMain='';croppedSpouse='';
+        saveAll();render();closeModal('addModal');
+    }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+}
+function saveAll(){
+    localStorage.setItem('nasabUniV4',JSON.stringify(members));
+    localStorage.setItem('nasabUniCfgV4',JSON.stringify(cfg));
+}
+
+function handleAncestorImgUpload(e){
+    const file=e.target.files[0];if(!file)return;
+    const r=new FileReader();
+    r.onload=ev=>{
+        const img=new Image();
+        img.onload=()=>{
+            const cv=document.createElement('canvas'),maxW=1800;
+            let w=img.width,h=img.height;
+            if(w>maxW){h*=maxW/w;w=maxW;}
+            cv.width=w;cv.height=h;
+            cv.getContext('2d').drawImage(img,0,0,w,h);
+            try{
+                cfg.ancestorImg=cv.toDataURL('image/jpeg',0.85);
+                saveAll();renderTree();
+            }catch(err){alert('Ukuran gambar terlalu besar untuk memori browser! Perkecil resolusinya sedikit lalu coba lagi.');}
+        };
+        img.src=ev.target.result;
+    };
+    r.readAsDataURL(file);
+}
+
+function removeAncestorImg(){
+    if(confirm('Hapus gambar bagan leluhur ini?')){
+        cfg.ancestorImg='';saveAll();renderTree();
+    }
+}
+
+function renderTree(){
+    const box=document.getElementById('familyTree'),badge=document.getElementById('currentPageTitle'),main=getMain();
+    if(!main){badge.innerText='Belum Ada Data Keluarga';box.innerHTML='<p style="color:#888;text-align:center">Klik <b>"+ Tambah Anggota"</b> untuk mulai mengisi data.</p>';return;}
+    if(page==='leluhur'){
+        badge.innerText=`Silsilah Leluhur ${main.name} & Pasangan (Ke Atas)`;
+        const imgView=cfg.ancestorImg
+            ? `<div style="width:100%;margin-top:12px"><img src="${cfg.ancestorImg}" onclick="viewFullPhoto(cfg.ancestorImg,'Bagan Silsilah Leluhur ${main.name}')" title="Klik gambar untuk perbesar layar penuh" style="width:100%;height:auto;display:block;border-radius:10px;border:2px solid #2e7d32;cursor:zoom-in;box-shadow:0 4px 12px rgba(0,0,0,.12)"></div>`
+            : `<div style="border:2px dashed #a5d6a7;background:#f9fbe7;border-radius:12px;padding:40px 20px;margin-top:12px;text-align:center;color:#555"><div style="font-size:32px;margin-bottom:8px">🖼️</div><b>Belum ada gambar bagan leluhur</b><br><small>Klik tombol hijau di atas untuk mengunggah file JPG mode landscape</small></div>`;
+        const delBtn=cfg.ancestorImg?`<button type="button" class="b-dang" onclick="removeAncestorImg()">🗑️ Hapus Gambar</button>`:'';
+        box.innerHTML=`<div style="width:100%;text-align:center">
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+                <button type="button" onclick="document.getElementById('ancImgInp').click()">🖼️ Upload Gambar Bagan Leluhur (JPG Landscape)</button>
+                ${delBtn}
+                <input type="file" id="ancImgInp" accept="image/*" style="display:none" onchange="handleAncestorImgUpload(event)">
+            </div>
+            ${imgView}
+        </div>`;
+    }else if(page==='inti'){
+        badge.innerText=`Keluarga Inti ${main.name} & Putra-Putrinya`;
+        const anak=members.filter(m=>m.parentId===main.id);
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(main)}${twoRowGridHTML(anak,true)}</div>`;
+    }else{
+        const head=members.find(m=>m.id===page);if(!head){page='inti';render();return;}
+        badge.innerText=`Silsilah Bani ${head.name} (Anak & Cucu)`;
+        const anak=members.filter(m=>m.parentId===head.id);
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(head)}${twoRowGridHTML(anak,false)}</div>`;
+    }
+}
+function renderNav(){
+    document.getElementById('appMainTitle').innerText=cfg.title||"🌳 Silsilah & Nasab Keluarga";
+    const nav=document.getElementById('pageNav'),main=getMain();
+    if(!main){nav.innerHTML='';return;}
+    const list=members.filter(m=>m.parentId===main.id);
+    const coupleLabel=(main.spouse&&main.spouse.trim()!=='')?`${main.name} & ${main.spouse}`.toUpperCase():main.name.toUpperCase();
+    const mainUpper=main.name.toUpperCase();
+    let h=`<button class="nbtn ${page==='leluhur'?'act':''}" onclick="goPage('leluhur')">A. LELUHUR ${coupleLabel}</button>`;
+    h+=`<button class="nbtn ${page==='inti'?'act':''}" onclick="goPage('inti')">B. PUTRA PUTRI ${mainUpper}</button>`;
+    list.forEach((a,i)=>{
+        h+=`<button class="nbtn ${page===a.id?'act':''}" onclick="goPage('${a.id}')">${i+1}. BANI ${a.name}</button>`;
+    });
+    nav.innerHTML=h;
+}
+function renderTree(){
+    const box=document.getElementById('familyTree'),badge=document.getElementById('currentPageTitle'),main=getMain();
+    if(!main){badge.innerText='Belum Ada Data Keluarga';box.innerHTML='<p style="color:#888;text-align:center">Klik <b>"+ Tambah Anggota"</b> untuk mulai mengisi data.</p>';return;}
+    if(page==='leluhur'){
+        const coupleLabel=(main.spouse&&main.spouse.trim()!=='')?`${main.name} & ${main.spouse}`.toUpperCase():main.name.toUpperCase();
+        badge.innerText=`SILSILAH LELUHUR ${coupleLabel}`;
+        const imgView=cfg.ancestorImg
+            ? `<div style="width:100%;margin-top:12px"><img src="${cfg.ancestorImg}" onclick="viewFullPhoto(cfg.ancestorImg,'Bagan Silsilah Leluhur ${main.name}')" title="Klik gambar untuk perbesar layar penuh" style="width:100%;height:auto;display:block;border-radius:10px;border:2px solid #2e7d32;cursor:zoom-in;box-shadow:0 4px 12px rgba(0,0,0,.12)"></div>`
+            : `<div style="border:2px dashed #a5d6a7;background:#f9fbe7;border-radius:12px;padding:40px 20px;margin-top:12px;text-align:center;color:#555"><div style="font-size:32px;margin-bottom:8px">🖼️</div><b>Belum ada gambar bagan leluhur</b><br><small>Klik tombol hijau di atas untuk mengunggah file JPG mode landscape</small></div>`;
+        const delBtn=cfg.ancestorImg?`<button type="button" class="b-dang" onclick="removeAncestorImg()">🗑️ Hapus Gambar</button>`:'';
+        const nextBtn=`<div style="margin-top:22px;text-align:center"><button type="button" onclick="goPage('inti');window.scrollTo({top:0,behavior:'smooth'})" style="padding:12px 24px;font-size:14px;border-radius:25px;box-shadow:0 4px 12px rgba(46,125,50,.3)">⬇️ Lanjut ke B. PUTRA PUTRI ${main.name.toUpperCase()}</button></div>`;
+        box.innerHTML=`<div style="width:100%;text-align:center">
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
+                <button type="button" onclick="document.getElementById('ancImgInp').click()">🖼️ Upload Gambar Bagan Leluhur (JPG Landscape)</button>
+                ${delBtn}
+                <input type="file" id="ancImgInp" accept="image/*" style="display:none" onchange="handleAncestorImgUpload(event)">
+            </div>
+            ${imgView}
+            ${nextBtn}
+        </div>`;
+    }else if(page==='inti'){
+        badge.innerText=`PUTRA PUTRI ${main.name.toUpperCase()}`;
+        const anak=members.filter(m=>m.parentId===main.id);
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(main)}${twoRowGridHTML(anak,true)}</div>`;
+    }else{
+        const head=members.find(m=>m.id===page);if(!head){page='inti';render();return;}
+        badge.innerText=`SILSILAH BANI ${head.name.toUpperCase()} (ANAK & CUCU)`;
+        const anak=members.filter(m=>m.parentId===head.id);
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${nodeHTML(head)}${twoRowGridHTML(anak,false)}</div>`;
+    }
+}
+
+let adminPin = cfg.adminPin || localStorage.getItem('nasabAdminPin') || "123456";
+let isAdminMode = sessionStorage.getItem('nasabAdminUnlocked') === 'true';
+
+function applyAdminVisibility(){
+    ['.bar','#btnEditMember','#btnDeleteMember','#ancImgInp'].forEach(s=>document.querySelectorAll(s).forEach(e=>e.style.display=isAdminMode?(s==='.bar'?'flex':'inline-block'):'none'));
+    document.querySelectorAll('button').forEach(b=>{const t=b.innerText||'';if(t.includes('Upload Gambar')||t.includes('Hapus Gambar'))b.style.display=isAdminMode?'inline-block':'none';});
+    if(!document.getElementById('adminCtrlBox')){
+        const h=document.querySelector('.hdr');
+        if(h)h.insertAdjacentHTML('beforeend',`<div id="adminCtrlBox" style="margin-top:8px;display:flex;justify-content:center;gap:6px"><button id="adminToggleBtn" type="button" onclick="toggleAdminMode()" style="font-size:11px;padding:5px 12px;border-radius:15px"></button><button id="changePinBtn" type="button" onclick="changeAdminPin()" style="display:none;background:#5e35b1;font-size:11px;padding:5px 12px;border-radius:15px">🔑 Ganti Sandi</button></div>`);
+    }
+    const lb=document.getElementById('adminToggleBtn'),pb=document.getElementById('changePinBtn');
+    if(lb){lb.innerText=isAdminMode?'🔓 Mode Admin (Kunci)':'🔒 Login Admin';lb.style.background=isAdminMode?'#ef6c00':'#37474f';}
+    if(pb)pb.style.display=isAdminMode?'inline-block':'none';
+}
+
+function toggleAdminMode(){
+    if(isAdminMode){isAdminMode=false;sessionStorage.removeItem('nasabAdminUnlocked');render();}
+    else{const p=prompt('Masukkan Sandi Admin:');if(p===adminPin){isAdminMode=true;sessionStorage.setItem('nasabAdminUnlocked','true');render();}else if(p!==null)alert('Sandi salah!');}
+}
+
+function changeAdminPin(){
+    const o=prompt('Sandi lama:');if(o===null)return;if(o!==adminPin){alert('Sandi lama salah!');return;}
+    const n=prompt('Sandi baru (min 4 karakter):');if(!n||n.trim().length<4){alert('Minimal 4 karakter!');return;}
+    if(n!==prompt('Ulangi sandi baru:')){alert('Tidak cocok!');return;}
+    adminPin=n.trim();cfg.adminPin=adminPin;localStorage.setItem('nasabAdminPin',adminPin);saveAll();alert('✅ Sandi berhasil diganti!');
+}
+
+const origRender=render;render=function(){origRender();applyAdminVisibility();};
+const origShowDet=showDet;showDet=function(id){origShowDet(id);applyAdminVisibility();};
+function exportData(){cfg.adminPin=adminPin;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({config:cfg,members},null,2)],{type:'application/json'}));a.download='data_keluarga.json';a.click();}
+fetch('data_keluarga.json?v='+Date.now()).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.members)&&d.members.length>0){members=d.members;if(d.config){cfg=d.config;if(cfg.adminPin)adminPin=cfg.adminPin;}render();}}).catch(()=>{});
+// Menambahkan kolom Status (Suami/Istri), No HP, dan Asal Pasangan pada form secara otomatis
+(function upgradeSpouseForm(){
+    const spInp = document.getElementById('inpSpouse');
+    if(spInp && !document.getElementById('inpSpousePhone')){
+        const extraHTML = `
+        <div class="fg" style="background:#fff8e1;padding:10px;border-radius:8px;border:1px dashed #ef6c00;margin-top:6px">
+            <label style="color:#e65100;margin-bottom:6px">Status Pasangan:</label>
+            <div style="display:flex;gap:16px;margin-bottom:8px;font-size:13px;font-weight:700">
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="radio" name="spRole" id="roleIstri" value="Istri" checked style="width:auto"> Istri</label>
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0"><input type="radio" name="spRole" id="roleSuami" value="Suami" style="width:auto"> Suami</label>
+            </div>
+            <label>No HP / WhatsApp Pasangan</label>
+            <input type="tel" id="inpSpousePhone" placeholder="Contoh: 081234567890" style="margin-bottom:8px">
+            <label>Asal / Alamat Pasangan</label>
+            <input type="text" id="inpSpouseOrigin" placeholder="Contoh: Kediri / Nganjuk">
+        </div>`;
+        spInp.parentElement.insertAdjacentHTML('afterend', extraHTML);
+    }
+})();
+
+function showSpouseHover(e, id){
+    const m = members.find(x => x.id === id);
+    if(!m || !m.spouse) return;
+    const pop = document.getElementById('hoverPopup');
+    const role = m.spouseRole || 'Pasangan';
+    pop.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffe0b2;padding-bottom:8px;margin-bottom:8px">
+            <img src="${m.spousePhoto || defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00">
+            <div>
+                <div style="font-weight:700;font-size:14px;color:#e65100">${m.spouse}</div>
+                <div style="font-size:11px;color:#555;font-weight:700">${role} dari ${m.name}</div>
+            </div>
+        </div>
+        <div style="font-size:12px;line-height:1.6">
+            <div><b>📍 Asal:</b> ${m.spouseOrigin || '-'}</div>
+            <div><b>📱 No HP:</b> ${m.spousePhone || '-'}</div>
+            <div style="margin-top:6px;color:#e65100;font-weight:700;font-size:11px">💡 Klik kartu untuk detail / edit profil</div>
+        </div>
+    `;
+    pop.style.borderColor = '#ef6c00';
+    pop.style.display = 'block';
+    moveHover(e);
+}
+
+const origShowHover = showHover;
+showHover = function(e, id){
+    const pop = document.getElementById('hoverPopup');
+    if(pop) pop.style.borderColor = '#2e7d32';
+    origShowHover(e, id);
+};
+function nodeHTML(m,num=null){
+    const badge=num?`<div style="background:#2c3e50;color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;line-height:22px;margin:0 auto 6px">${num}</div>`:'';
+    const evMain=`onmouseenter="showHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const evSp=`onmouseenter="showSpouseHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    if(m.spouse&&m.spouse.trim()!==''){
+        const spouses=m.spouse.split(',').map(s=>s.trim()).filter(Boolean);
+        const roleLbl=m.spouseRole||'Pasangan';
+        let spHTML=spouses.map((sp,idx)=>`<div class="scard" style="padding:6px 10px;margin-bottom:3px" ${evSp}>${idx===0&&m.spousePhoto?`<img src="${m.spousePhoto}">`:''}<span class="nm">${sp}</span><span style="font-size:10px;color:#e65100;font-weight:700">${roleLbl}</span></div>`).join('');
+        return `<div style="display:inline-block;text-align:center">${badge}<div class="cg"><div class="card" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span></div><span>❤️</span><div style="display:flex;flex-direction:column">${spHTML}</div></div></div>`;
+    }
+    return `<div style="display:inline-block;text-align:center">${badge}<div class="card" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span></div></div>`;
+}
+
+const baseOpenEdit = openEditModal;
+openEditModal = function(id){
+    baseOpenEdit(id);
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+    if(m.spouseRole === 'Suami' && document.getElementById('roleSuami')) document.getElementById('roleSuami').checked = true;
+    else if(document.getElementById('roleIstri')) document.getElementById('roleIstri').checked = true;
+    if(document.getElementById('inpSpousePhone')) document.getElementById('inpSpousePhone').value = m.spousePhone || '';
+    if(document.getElementById('inpSpouseOrigin')) document.getElementById('inpSpouseOrigin').value = m.spouseOrigin || '';
+};
+
+const baseOpenAdd = openAddModal;
+openAddModal = function(){
+    baseOpenAdd();
+    if(document.getElementById('roleIstri')) document.getElementById('roleIstri').checked = true;
+    if(document.getElementById('inpSpousePhone')) document.getElementById('inpSpousePhone').value = '';
+    if(document.getElementById('inpSpouseOrigin')) document.getElementById('inpSpouseOrigin').value = '';
+};
+
+function saveMember(e){
+    e.preventDefault();
+    const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value;
+    const spouseRole=document.getElementById('roleSuami')?.checked?'Suami':'Istri';
+    const spousePhone=document.getElementById('inpSpousePhone')?.value||'';
+    const spouseOrigin=document.getElementById('inpSpouseOrigin')?.value||'';
+    const parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value,address=document.getElementById('inpAddress').value,cInps=document.querySelectorAll('.c-inp');
+    try{
+        const tid=id||Date.now().toString();
+        if(id){
+            const idx=members.findIndex(x=>x.id===id);
+            if(idx!==-1)members[idx]={...members[idx],name,spouse,spouseRole,spousePhone,spouseOrigin,parentId,dob,phone,address,photo:croppedMain||members[idx].photo,spousePhoto:croppedSpouse||members[idx].spousePhoto};
+        }else{
+            members.push({id:tid,parentId,name,spouse,spouseRole,spousePhone,spouseOrigin,dob,phone,address,photo:croppedMain||defaultPhoto,spousePhoto:croppedSpouse||''});
+        }
+        cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,spouse:'',spouseRole:'Istri',spousePhone:'',spouseOrigin:'',dob:'',phone:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+        croppedMain='';croppedSpouse='';
+        saveAll();render();closeModal('addModal');
+    }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+}
+// Penyesuaian ukuran kotak profil lebih ramping, jarak antar pasangan renggang di semua Bani, & view foto lebih besar
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .card, .scard { min-width: 68px !important; max-width: 92px !important; padding: 5px 6px !important; border-radius: 8px !important; }
+    .card img, .scard img { width: 38px !important; height: 38px !important; margin-bottom: 4px !important; }
+    .nm { font-size: 11.5px !important; line-height: 1.15 !important; }
+    .cg { gap: 4px !important; padding: 4px 5px !important; border-radius: 10px !important; }
+    .bani-grid-all { display: grid !important; gap: 28px 46px !important; justify-content: center !important; padding: 22px 26px !important; border-top: 2px solid #bdc3c7 !important; border-radius: 12px 12px 0 0 !important; background: #f8faf9 !important; }
+    .bani-unit-box { display: flex !important; flex-direction: column !important; align-items: center !important; padding: 12px 10px !important; border-radius: 14px !important; background: #ffffff !important; border: 1.5px solid #cfd8dc !important; box-shadow: 0 3px 8px rgba(0,0,0,.04) !important; }
+    #detPhoto, #detSpousePhoto { width: 140px !important; height: 140px !important; border-width: 4px !important; }
+    #fullViewImg { width: 420px !important; max-width: 92vw !important; max-height: 88vh !important; object-fit: contain !important; }
+</style>`);
+
+function twoRowGridHTML(children, isInti=false){
+    if(!children.length)return '';
+    const cols=children.length<=3?children.length:Math.ceil(children.length/2);
+    let h=`<div style="width:2px;height:22px;background:#bdc3c7;margin:0 auto"></div><div class="bani-grid-all" style="grid-template-columns:repeat(${cols},minmax(155px,auto))">`;
+    children.forEach((c,idx)=>{
+        const cucu=members.filter(x=>x.parentId===c.id);let sub='';
+        if(isInti){
+            const txt=cucu.length?`👨‍👩‍👧‍👦 ${cucu.length} Anak (Lihat Bani)`:'Belum ada data anak';
+            sub=`<div onclick="goPage('${c.id}')" style="margin-top:8px;background:${cucu.length?'#e8f5e9':'#f5f5f5'};color:${cucu.length?'#1b5e20':'#777'};border:1px solid #c8e6c9;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">${txt}</div>`;
+        }else if(cucu.length){
+            sub=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #a5d6a7;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">`+cucu.map(cc=>{
+                const evC=`onmouseenter="showHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const evSpC=`onmouseenter="showSpouseHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const cicit=members.filter(z=>z.parentId===cc.id);
+                let spC=(cc.spouse&&cc.spouse.trim()!=='')?`<span style="font-size:10px;align-self:center">❤️</span><div style="text-align:center;cursor:pointer" ${evSpC}><img src="${cc.spousePhoto||defaultPhoto}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00;background:#fff3e0;display:block;margin:0 auto"><div style="font-size:10px;font-weight:700;color:#e65100;margin-top:2px;max-width:55px;line-height:1.1">${cc.spouse.split(',')[0]}</div></div>`:'';
+                let ctH=cicit.length?`<div style="margin-top:5px;padding-top:4px;border-top:1px dotted #ccc;display:flex;flex-wrap:wrap;justify-content:center;gap:4px">`+cicit.map(ct=>`<div style="background:#fff;border:1px solid #81c784;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;font-weight:600;color:#1b5e20" onmouseenter="showHover(event,'${ct.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${ct.id}')">${ct.name}</div>`).join('')+`</div>`:'';
+                return `<div style="display:flex;flex-direction:column;align-items:center;background:#f9fbe7;padding:6px 8px;border-radius:10px;border:1px solid #dcedc8"><div style="display:flex;align-items:flex-start;gap:4px"><div style="text-align:center;cursor:pointer" ${evC}><img src="${cc.photo||defaultPhoto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32;background:#e8f5e9;display:block;margin:0 auto"><div style="font-size:10px;font-weight:700;color:#2c3e50;margin-top:2px;max-width:58px;line-height:1.1">${cc.name}</div></div>${spC}</div>${ctH}</div>`;
+            }).join('')+`</div>`;
+        }
+        h+=`<div class="bani-unit-box">${nodeHTML(c,idx+1)}${sub}</div>`;
+    });
+    return h+'</div>';
+}
+// Memperbaiki ketajaman foto saat diperbesar & meningkatkan resolusi crop ke 600px HD
+document.head.insertAdjacentHTML('beforeend', `<style>
+    #fullViewImg { width: auto !important; max-width: 90vw !important; max-height: 82vh !important; min-width: unset !important; image-rendering: auto !important; }
+</style>`);
+
+function applyCrop(){
+    const out=document.createElement('canvas');
+    out.width=600; out.height=600;
+    const z=parseFloat(document.getElementById('cropZoom').value);
+    const scale=600/230;
+    out.getContext('2d').drawImage(cropImg,(cX-15)*scale,(cY-15)*scale,cropImg.width*z*scale,cropImg.height*z*scale);
+    const url=out.toDataURL('image/jpeg',0.88);
+    if(cropTarget==='main'){
+        croppedMain=url;
+        if(document.getElementById('prevMainImg')){document.getElementById('prevMainImg').src=url;document.getElementById('prevMainBox').style.display='flex';}
+    }else{
+        croppedSpouse=url;
+        if(document.getElementById('prevSpouseImg')){document.getElementById('prevSpouseImg').src=url;document.getElementById('prevSpouseBox').style.display='flex';}
+    }
+    document.getElementById('cropModal').style.display='none';
+}
+function startCrop(e,target){
+    const file=e.target.files[0];if(!file)return;
+    cropTarget=target;
+    const r=new FileReader();
+    r.onload=ev=>{
+        cropImg=new Image();
+        cropImg.onload=()=>{
+            const fitZoom=Math.min(230/cropImg.width,230/cropImg.height);
+            const zSlider=document.getElementById('cropZoom');
+            zSlider.min=(fitZoom*0.3).toFixed(3);
+            zSlider.max=(fitZoom*6).toFixed(3);
+            zSlider.step=(fitZoom*0.03).toFixed(4);
+            zSlider.value=fitZoom.toFixed(3);
+            cX=(260-cropImg.width*fitZoom)/2;
+            cY=(260-cropImg.height*fitZoom)/2;
+            document.getElementById('cropModal').style.display='flex';
+            drawCrop();
+        };
+        cropImg.src=ev.target.result;
+    };
+    r.readAsDataURL(file);
+}
+
+const zoomBox=document.getElementById('cropBox');
+if(zoomBox){
+    zoomBox.onwheel=e=>{
+        e.preventDefault();
+        const zSlider=document.getElementById('cropZoom');
+        const step=parseFloat(zSlider.step)*3;
+        let nextVal=parseFloat(zSlider.value)+(e.deltaY<0?step:-step);
+        nextVal=Math.max(parseFloat(zSlider.min),Math.min(parseFloat(zSlider.max),nextVal));
+        const prevZ=parseFloat(zSlider.value);
+        cX=130-(130-cX)*(nextVal/prevZ);
+        cY=130-(130-cY)*(nextVal/prevZ);
+        zSlider.value=nextVal;
+        drawCrop();
+    };
+}
+
+function applyCrop(){
+    const out=document.createElement('canvas');
+    out.width=700; out.height=700;
+    const octx=out.getContext('2d');
+    octx.fillStyle='#ffffff';
+    octx.fillRect(0,0,700,700);
+    const z=parseFloat(document.getElementById('cropZoom').value);
+    const scale=700/230;
+    octx.drawImage(cropImg,(cX-15)*scale,(cY-15)*scale,cropImg.width*z*scale,cropImg.height*z*scale);
+    const url=out.toDataURL('image/jpeg',0.9);
+    if(cropTarget==='main'){
+        croppedMain=url;
+        if(document.getElementById('prevMainImg')){document.getElementById('prevMainImg').src=url;document.getElementById('prevMainBox').style.display='flex';}
+    }else{
+        croppedSpouse=url;
+        if(document.getElementById('prevSpouseImg')){document.getElementById('prevSpouseImg').src=url;document.getElementById('prevSpouseBox').style.display='flex';}
+    }
+    document.getElementById('cropModal').style.display='none';
+}
+// Menambahkan kolom Pekerjaan (Anggota & Pasangan) serta mengubah label "No HP" menjadi "HP"
+(function upgradeJobFields(){
+    const phoneInp = document.getElementById('inpPhone');
+    if(phoneInp && !document.getElementById('inpJob')){
+        phoneInp.previousElementSibling.innerText = 'HP / WhatsApp';
+        phoneInp.parentElement.insertAdjacentHTML('afterend', `<div class="fg"><label>Pekerjaan</label><input type="text" id="inpJob" placeholder="Contoh: Guru / Wiraswasta / Petani"></div>`);
+    }
+    const spPhoneInp = document.getElementById('inpSpousePhone');
+    if(spPhoneInp && !document.getElementById('inpSpouseJob')){
+        spPhoneInp.previousElementSibling.innerText = 'HP / WhatsApp Pasangan';
+        spPhoneInp.insertAdjacentHTML('afterend', `<label>Pekerjaan Pasangan</label><input type="text" id="inpSpouseJob" placeholder="Contoh: Ibu Rumah Tangga / Pedagang" style="margin-bottom:8px">`);
+    }
+    const detPhoneEl = document.getElementById('detPhone');
+    if(detPhoneEl && !document.getElementById('detJob')){
+        const pEl = detPhoneEl.parentElement;
+        pEl.innerHTML = pEl.innerHTML.replace('No HP:', 'HP:');
+        pEl.insertAdjacentHTML('afterend', `<p><strong>💼 Pekerjaan:</strong> <span id="detJob">-</span></p><p id="detSpouseJobRow" style="display:none"><strong>💼 Pekerjaan Pasangan:</strong> <span id="detSpouseJob">-</span></p>`);
+    }
+})();
+
+function showHover(e,id){
+    const m=members.find(x=>x.id===id);if(!m)return;const pop=document.getElementById('hoverPopup');
+    pop.style.borderColor='#2e7d32';
+    pop.innerHTML=`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px"><img src="${m.photo||defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32"><div><div style="font-weight:700;font-size:14px;color:#1b5e20">${m.name}</div><div style="font-size:11px;color:#666">${m.spouse?'Pasangan: '+m.spouse:'Belum ada pasangan'}</div></div></div><div style="font-size:12px;line-height:1.5"><div><b>📅 Lahir:</b> ${m.dob||'-'}</div><div><b>📱 HP:</b> ${m.phone||'-'}</div><div><b>💼 Pekerjaan:</b> ${m.job||'-'}</div><div><b>🏠 Alamat:</b> ${m.address||'-'}</div></div>`;
+    pop.style.display='block';moveHover(e);
+}
+
+function showSpouseHover(e,id){
+    const m=members.find(x=>x.id===id);if(!m||!m.spouse)return;const pop=document.getElementById('hoverPopup');
+    const role=m.spouseRole||'Pasangan';
+    pop.innerHTML=`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffe0b2;padding-bottom:8px;margin-bottom:8px"><img src="${m.spousePhoto||defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00"><div><div style="font-weight:700;font-size:14px;color:#e65100">${m.spouse}</div><div style="font-size:11px;color:#555;font-weight:700">${role} dari ${m.name}</div></div></div><div style="font-size:12px;line-height:1.6"><div><b>📍 Asal:</b> ${m.spouseOrigin||'-'}</div><div><b>📱 HP:</b> ${m.spousePhone||'-'}</div><div><b>💼 Pekerjaan:</b> ${m.spouseJob||'-'}</div></div>`;
+    pop.style.borderColor='#ef6c00';pop.style.display='block';moveHover(e);
+}
+
+const prevShowDet=showDet;
+showDet=function(id){
+    prevShowDet(id);
+    const m=members.find(x=>x.id===id);if(!m)return;
+    if(document.getElementById('detJob'))document.getElementById('detJob').innerText=m.job||'-';
+    const spRow=document.getElementById('detSpouseJobRow');
+    if(spRow){
+        if(m.spouse&&m.spouse.trim()!==''){spRow.style.display='block';document.getElementById('detSpouseJob').innerText=m.spouseJob||'-';}
+        else spRow.style.display='none';
+    }
+};
+
+const prevOpenEdit=openEditModal;
+openEditModal=function(id){
+    prevOpenEdit(id);
+    const m=members.find(x=>x.id===id);if(!m)return;
+    if(document.getElementById('inpJob'))document.getElementById('inpJob').value=m.job||'';
+    if(document.getElementById('inpSpouseJob'))document.getElementById('inpSpouseJob').value=m.spouseJob||'';
+};
+
+const prevOpenAdd=openAddModal;
+openAddModal=function(){
+    prevOpenAdd();
+    if(document.getElementById('inpJob'))document.getElementById('inpJob').value='';
+    if(document.getElementById('inpSpouseJob'))document.getElementById('inpSpouseJob').value='';
+};
+
+function saveMember(e){
+    e.preventDefault();
+    const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value;
+    const spouseRole=document.getElementById('roleSuami')?.checked?'Suami':'Istri';
+    const spousePhone=document.getElementById('inpSpousePhone')?.value||'';
+    const spouseJob=document.getElementById('inpSpouseJob')?.value||'';
+    const spouseOrigin=document.getElementById('inpSpouseOrigin')?.value||'';
+    const parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value;
+    const job=document.getElementById('inpJob')?.value||'';
+    const address=document.getElementById('inpAddress').value,cInps=document.querySelectorAll('.c-inp');
+    try{
+        const tid=id||Date.now().toString();
+        if(id){
+            const idx=members.findIndex(x=>x.id===id);
+            if(idx!==-1)members[idx]={...members[idx],name,spouse,spouseRole,spousePhone,spouseJob,spouseOrigin,parentId,dob,phone,job,address,photo:croppedMain||members[idx].photo,spousePhoto:croppedSpouse||members[idx].spousePhoto};
+        }else{
+            members.push({id:tid,parentId,name,spouse,spouseRole,spousePhone,spouseJob,spouseOrigin,dob,phone,job,address,photo:croppedMain||defaultPhoto,spousePhoto:croppedSpouse||''});
+        }
+        cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,spouse:'',spouseRole:'Istri',spousePhone:'',spouseJob:'',spouseOrigin:'',dob:'',phone:'',job:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+        croppedMain='';croppedSpouse='';
+        saveAll();render();closeModal('addModal');
+    }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+}
+// Menambahkan pilihan status Pekerjaan vs Pelajar untuk Anggota & Pasangan
+(function upgradeActivityStatus(){
+    const jobInp = document.getElementById('inpJob');
+    if(jobInp && !document.getElementById('actTypeJob')){
+        const fg = jobInp.parentElement;
+        fg.innerHTML = `
+            <div style="display:flex;gap:14px;margin-bottom:6px;font-size:13px;font-weight:700">
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;color:#1b5e20"><input type="radio" name="actType" id="actTypeJob" value="Pekerjaan" checked onchange="toggleActPlaceholder()" style="width:auto"> 💼 Pekerjaan</label>
+                <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;color:#1565c0"><input type="radio" name="actType" id="actTypeStudent" value="Pelajar" onchange="toggleActPlaceholder()" style="width:auto"> 🎓 Pelajar</label>
+            </div>
+            <input type="text" id="inpJob" placeholder="Contoh: Guru / Wiraswasta / Petani">
+        `;
+    }
+    const spJobInp = document.getElementById('inpSpouseJob');
+    if(spJobInp && !document.getElementById('spActTypeJob')){
+        const lbl = spJobInp.previousElementSibling;
+        if(lbl && lbl.tagName === 'LABEL'){
+            lbl.innerHTML = `
+                <span style="display:inline-flex;gap:12px;margin-top:4px;font-size:12px">
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin:0;color:#e65100"><input type="radio" name="spActType" id="spActTypeJob" value="Pekerjaan" checked onchange="toggleSpActPlaceholder()" style="width:auto"> 💼 Pekerjaan Pasangan</label>
+                    <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin:0;color:#1565c0"><input type="radio" name="spActType" id="spActTypeStudent" value="Pelajar" onchange="toggleSpActPlaceholder()" style="width:auto"> 🎓 Pelajar</label>
+                </span>
+            `;
+        }
+    }
+})();
+
+function toggleActPlaceholder(){
+    const inp = document.getElementById('inpJob');
+    if(!inp) return;
+    inp.placeholder = document.getElementById('actTypeStudent')?.checked ? 'Contoh: SD / SMP / SMA / Mahasiswa...' : 'Contoh: Guru / Wiraswasta / Petani';
+}
+
+function toggleSpActPlaceholder(){
+    const inp = document.getElementById('inpSpouseJob');
+    if(!inp) return;
+    inp.placeholder = document.getElementById('spActTypeStudent')?.checked ? 'Contoh: Mahasiswa / Pelajar...' : 'Contoh: Ibu Rumah Tangga / Pedagang';
+}
+
+function showHover(e,id){
+    const m=members.find(x=>x.id===id);if(!m)return;const pop=document.getElementById('hoverPopup');
+    const isStd = m.actType === 'Pelajar';
+    const actIcon = isStd ? '🎓' : '💼';
+    const actLbl = isStd ? 'Pelajar' : 'Pekerjaan';
+    pop.style.borderColor='#2e7d32';
+    pop.innerHTML=`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px"><img src="${m.photo||defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32"><div><div style="font-weight:700;font-size:14px;color:#1b5e20">${m.name}</div><div style="font-size:11px;color:#666">${m.spouse?'Pasangan: '+m.spouse:'Belum ada pasangan'}</div></div></div><div style="font-size:12px;line-height:1.5"><div><b>📅 Lahir:</b> ${m.dob||'-'}</div><div><b>📱 HP:</b> ${m.phone||'-'}</div><div><b>${actIcon} ${actLbl}:</b> ${m.job||'-'}</div><div><b>🏠 Alamat:</b> ${m.address||'-'}</div></div>`;
+    pop.style.display='block';moveHover(e);
+}
+
+function showSpouseHover(e,id){
+    const m=members.find(x=>x.id===id);if(!m||!m.spouse)return;const pop=document.getElementById('hoverPopup');
+    const role=m.spouseRole||'Pasangan';
+    const isStd = m.spActType === 'Pelajar';
+    const actIcon = isStd ? '🎓' : '💼';
+    const actLbl = isStd ? 'Pelajar' : 'Pekerjaan';
+    pop.innerHTML=`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #ffe0b2;padding-bottom:8px;margin-bottom:8px"><img src="${m.spousePhoto||defaultPhoto}" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00"><div><div style="font-weight:700;font-size:14px;color:#e65100">${m.spouse}</div><div style="font-size:11px;color:#555;font-weight:700">${role} dari ${m.name}</div></div></div><div style="font-size:12px;line-height:1.6"><div><b>📍 Asal:</b> ${m.spouseOrigin||'-'}</div><div><b>📱 HP:</b> ${m.spousePhone||'-'}</div><div><b>${actIcon} ${actLbl}:</b> ${m.spouseJob||'-'}</div></div>`;
+    pop.style.borderColor='#ef6c00';pop.style.display='block';moveHover(e);
+}
+
+const prevShowDet2=showDet;
+showDet=function(id){
+    prevShowDet2(id);
+    const m=members.find(x=>x.id===id);if(!m)return;
+    const detJobEl=document.getElementById('detJob');
+    if(detJobEl){
+        const isStd = m.actType === 'Pelajar';
+        detJobEl.parentElement.innerHTML = `<strong>${isStd?'🎓 Pelajar:':'💼 Pekerjaan:'}</strong> <span id="detJob">${m.job||'-'}</span>`;
+    }
+    const spRow=document.getElementById('detSpouseJobRow');
+    if(spRow){
+        if(m.spouse&&m.spouse.trim()!==''){
+            const isSpStd = m.spActType === 'Pelajar';
+            spRow.style.display='block';
+            spRow.innerHTML = `<strong>${isSpStd?'🎓 Pelajar (Pasangan):':'💼 Pekerjaan Pasangan:'}</strong> <span id="detSpouseJob">${m.spouseJob||'-'}</span>`;
+        }else spRow.style.display='none';
+    }
+};
+
+const prevOpenEdit2=openEditModal;
+openEditModal=function(id){
+    prevOpenEdit2(id);
+    const m=members.find(x=>x.id===id);if(!m)return;
+    if(m.actType==='Pelajar'&&document.getElementById('actTypeStudent'))document.getElementById('actTypeStudent').checked=true;
+    else if(document.getElementById('actTypeJob'))document.getElementById('actTypeJob').checked=true;
+    toggleActPlaceholder();
+    if(m.spActType==='Pelajar'&&document.getElementById('spActTypeStudent'))document.getElementById('spActTypeStudent').checked=true;
+    else if(document.getElementById('spActTypeJob'))document.getElementById('spActTypeJob').checked=true;
+    toggleSpActPlaceholder();
+};
+
+const prevOpenAdd2=openAddModal;
+openAddModal=function(){
+    prevOpenAdd2();
+    if(document.getElementById('actTypeJob'))document.getElementById('actTypeJob').checked=true;
+    toggleActPlaceholder();
+    if(document.getElementById('spActTypeJob'))document.getElementById('spActTypeJob').checked=true;
+    toggleSpActPlaceholder();
+};
+
+function saveMember(e){
+    e.preventDefault();
+    const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value;
+    const spouseRole=document.getElementById('roleSuami')?.checked?'Suami':'Istri';
+    const spousePhone=document.getElementById('inpSpousePhone')?.value||'';
+    const spActType=document.getElementById('spActTypeStudent')?.checked?'Pelajar':'Pekerjaan';
+    const spouseJob=document.getElementById('inpSpouseJob')?.value||'';
+    const spouseOrigin=document.getElementById('inpSpouseOrigin')?.value||'';
+    const parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value;
+    const actType=document.getElementById('actTypeStudent')?.checked?'Pelajar':'Pekerjaan';
+    const job=document.getElementById('inpJob')?.value||'';
+    const address=document.getElementById('inpAddress').value,cInps=document.querySelectorAll('.c-inp');
+    try{
+        const tid=id||Date.now().toString();
+        if(id){
+            const idx=members.findIndex(x=>x.id===id);
+            if(idx!==-1)members[idx]={...members[idx],name,spouse,spouseRole,spousePhone,spActType,spouseJob,spouseOrigin,parentId,dob,phone,actType,job,address,photo:croppedMain||members[idx].photo,spousePhoto:croppedSpouse||members[idx].spousePhoto};
+        }else{
+            members.push({id:tid,parentId,name,spouse,spouseRole,spousePhone,spActType,spouseJob,spouseOrigin,dob,phone,actType,job,address,photo:croppedMain||defaultPhoto,spousePhoto:croppedSpouse||''});
+        }
+        cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,spouse:'',spouseRole:'Istri',spousePhone:'',spActType:'Pekerjaan',spouseJob:'',spouseOrigin:'',dob:'',phone:'',actType:'Pelajar',job:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+        croppedMain='';croppedSpouse='';
+        saveAll();render();closeModal('addModal');
+    }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+}
+// Peningkatan Tampilan Modern & Elegan (Emerald & Warm Gold Theme)
+document.head.insertAdjacentHTML('beforeend', `
+<link rel="preconnect" href="https://googleapis.com">
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+    body {
+        font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif !important;
+        background: linear-gradient(135deg, #eef6f0 0%, #f9fbf8 50%, #fdf8ee 100%) !important;
+        background-attachment: fixed !important;
+        color: #1e293b !important;
+    }
+    h1#appMainTitle {
+        font-weight: 800 !important;
+        letter-spacing: -0.5px !important;
+        background: linear-gradient(135deg, #14532d 0%, #15803d 65%, #b45309 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        font-size: 28px !important;
+        margin-bottom: 6px !important;
+    }
+    .sub {
+        color: #64748b !important;
+        font-size: 13.5px !important;
+    }
+    .nav {
+        background: rgba(255, 255, 255, 0.88) !important;
+        backdrop-filter: blur(10px) !important;
+        border: 1px solid rgba(22, 101, 52, 0.12) !important;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05) !important;
+        border-radius: 16px !important;
+        padding: 14px !important;
+    }
+    .nbtn {
+        background: #f1f5f9 !important;
+        color: #334155 !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 999px !important;
+        padding: 8px 16px !important;
+        font-size: 12.5px !important;
+        transition: all 0.22s ease !important;
+    }
+    .nbtn:hover {
+        background: #dcfce7 !important;
+        color: #166534 !important;
+        transform: translateY(-1px) !important;
+    }
+    .nbtn.act {
+        background: linear-gradient(135deg, #15803d 0%, #166534 100%) !important;
+        color: #ffffff !important;
+        border-color: #15803d !important;
+        box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3) !important;
+    }
+    .badge {
+        background: linear-gradient(135deg, #14532d 0%, #166534 100%) !important;
+        color: #ffffff !important;
+        border: 2px solid #fbbf24 !important;
+        padding: 8px 24px !important;
+        border-radius: 999px !important;
+        font-size: 14px !important;
+        letter-spacing: 0.4px !important;
+        box-shadow: 0 4px 14px rgba(20, 83, 45, 0.2) !important;
+    }
+    .twrap {
+        background: rgba(255, 255, 255, 0.94) !important;
+        border: 1px solid rgba(22, 101, 52, 0.14) !important;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06) !important;
+        border-radius: 20px !important;
+        padding: 28px 20px !important;
+    }
+    .bani-grid-all {
+        background: linear-gradient(180deg, #f4faf6 0%, #ffffff 100%) !important;
+        border-top: 2.5px solid #86efac !important;
+        border-radius: 18px !important;
+    }
+    .bani-unit-box {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    .bani-unit-box:hover {
+        transform: translateY(-3px) !important;
+        box-shadow: 0 10px 24px rgba(21, 128, 61, 0.12) !important;
+        border-color: #86efac !important;
+    }
+    .cg {
+        background: linear-gradient(135deg, #f0fdf4 0%, #fffbeb 100%) !important;
+        border: 1.5px solid #bbf7d0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+    }
+    .card {
+        background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%) !important;
+        border: 2px solid #16a34a !important;
+        border-radius: 12px !important;
+        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.12) !important;
+    }
+    .scard {
+        background: linear-gradient(180deg, #ffffff 0%, #fffbeb 100%) !important;
+        border: 2px solid #d97706 !important;
+        border-radius: 12px !important;
+        box-shadow: 0 3px 10px rgba(217, 119, 6, 0.12) !important;
+    }
+    .card img { border: 2.5px solid #16a34a !important; }
+    .scard img { border: 2.5px solid #d97706 !important; }
+    .mcon {
+        border-radius: 20px !important;
+        box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25) !important;
+        border: 1px solid #e2e8f0 !important;
+    }
+    #hoverPopup {
+        border-radius: 16px !important;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, 0.2) !important;
+        backdrop-filter: blur(8px) !important;
+    }
+</style>
+`);
+// Fitur Pilihan View: Mode Terang (Light) & Mode Gelap (Dark)
+document.head.insertAdjacentHTML('beforeend', `<style>
+    body.dark-mode {
+        background: linear-gradient(135deg, #0b1310 0%, #111c17 50%, #181510 100%) !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode h1#appMainTitle {
+        background: linear-gradient(135deg, #4ade80 0%, #86efac 60%, #fbbf24 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+    }
+    body.dark-mode .sub { color: #94a3b8 !important; }
+    body.dark-mode .nav, body.dark-mode .twrap {
+        background: rgba(20, 30, 26, 0.92) !important;
+        border-color: rgba(74, 222, 128, 0.2) !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+    }
+    body.dark-mode .nbtn {
+        background: #1e2923 !important;
+        color: #cbd5e1 !important;
+        border-color: #334139 !important;
+    }
+    body.dark-mode .nbtn:hover { background: #14532d !important; color: #ffffff !important; }
+    body.dark-mode .nbtn.act {
+        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%) !important;
+        color: #ffffff !important;
+    }
+    body.dark-mode .bani-grid-all {
+        background: linear-gradient(180deg, #121d18 0%, #16221d 100%) !important;
+        border-top-color: #22c55e !important;
+    }
+    body.dark-mode .bani-unit-box {
+        background: #1a2621 !important;
+        border-color: #2d3e36 !important;
+    }
+    body.dark-mode .cg {
+        background: linear-gradient(135deg, #13251c 0%, #272013 100%) !important;
+        border-color: #2f4f3e !important;
+    }
+    body.dark-mode .card {
+        background: linear-gradient(180deg, #182c22 0%, #112018 100%) !important;
+        border-color: #4ade80 !important;
+        color: #f8fafc !important;
+    }
+    body.dark-mode .scard {
+        background: linear-gradient(180deg, #2b2112 0%, #1f170c 100%) !important;
+        border-color: #fbbf24 !important;
+        color: #fef3c7 !important;
+    }
+    body.dark-mode .nm { color: #f8fafc !important; }
+    body.dark-mode .mcon, body.dark-mode #hoverPopup {
+        background: #18221e !important;
+        color: #f1f5f9 !important;
+        border-color: #334139 !important;
+    }
+    body.dark-mode .fg input, body.dark-mode .fg select, body.dark-mode .fg textarea {
+        background: #0f1714 !important;
+        color: #f8fafc !important;
+        border-color: #334139 !important;
+    }
+</style>`);
+
+let isDarkMode = localStorage.getItem('nasabThemeMode') === 'dark';
+
+function applyThemeMode(){
+    document.body.classList.toggle('dark-mode', isDarkMode);
+    let themeBtn = document.getElementById('themeToggleBtn');
+    if(!themeBtn){
+        const ctrlBox = document.getElementById('adminCtrlBox') || document.querySelector('.hdr');
+        if(ctrlBox){
+            ctrlBox.insertAdjacentHTML('beforeend', `<button id="themeToggleBtn" type="button" onclick="toggleThemeMode()" style="font-size:11px;padding:5px 12px;border-radius:15px;border:1px solid #cbd5e1"></button>`);
+            themeBtn = document.getElementById('themeToggleBtn');
+        }
+    }
+    if(themeBtn){
+        themeBtn.innerText = isDarkMode ? '☀️ Mode Terang' : '🌙 Mode Gelap';
+        themeBtn.style.background = isDarkMode ? '#f59e0b' : '#1e293b';
+        themeBtn.style.color = isDarkMode ? '#000000' : '#ffffff';
+    }
+}
+
+function toggleThemeMode(){
+    isDarkMode = !isDarkMode;
+    localStorage.setItem('nasabThemeMode', isDarkMode ? 'dark' : 'light');
+    applyThemeMode();
+}
+
+const origRenderWithTheme = render;
+render = function(){
+    origRenderWithTheme();
+    applyThemeMode();
+};
+// Penyempurnaan Akhir: Dark Mode Cucu Menyatu, Pencarian Cepat, Statistik Keluarga, & Responsif HP
+document.head.insertAdjacentHTML('beforeend', `<style>
+    /* 1. Penyelarasan Kotak Cucu & Cicit di Mode Gelap */
+    body.dark-mode div[style*="background:#f9fbe7"] {
+        background: #13231c !important;
+        border-color: #2d4a3e !important;
+    }
+    body.dark-mode div[style*="background:#f9fbe7"] div[style*="color:#2c3e50"] {
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode div[style*="background:#f9fbe7"] div[style*="color:#e65100"] {
+        color: #fbbf24 !important;
+    }
+    body.dark-mode div[style*="background:#fff"][style*="border:1px solid #81c784"] {
+        background: #1c3329 !important;
+        border-color: #4ade80 !important;
+        color: #a7f3d0 !important;
+    }
+    body.dark-mode #searchBoxInput {
+        background: #18221e !important;
+        color: #f8fafc !important;
+        border-color: #334139 !important;
+    }
+    body.dark-mode #searchResultsDrop {
+        background: #18221e !important;
+        border-color: #334139 !important;
+        color: #f1f5f9 !important;
+    }
+    body.dark-mode .search-item:hover {
+        background: #14532d !important;
+    }
+
+    /* 2. Efek Sorotan Emas saat Ditemukan dari Pencarian */
+    @keyframes pulseGold {
+        0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85); transform: scale(1.06); }
+        70% { box-shadow: 0 0 0 14px rgba(251, 191, 36, 0); transform: scale(1.06); }
+        100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); transform: scale(1); }
+    }
+    .highlight-found {
+        outline: 3px solid #f59e0b !important;
+        animation: pulseGold 1.4s ease-out 2 !important;
+    }
+
+    /* 3. Tampilan Otomatis Rapi di Layar HP (Mobile Responsive) */
+    @media (max-width: 768px) {
+        body { padding: 10px !important; }
+        h1#appMainTitle { font-size: 21px !important; }
+        .twrap { padding: 14px 8px !important; }
+        .bani-grid-all {
+            grid-template-columns: repeat(2, minmax(140px, 1fr)) !important;
+            gap: 14px 10px !important;
+            padding: 12px 8px !important;
+        }
+        .card, .scard { min-width: 56px !important; max-width: 78px !important; padding: 4px !important; }
+        .nm { font-size: 10.5px !important; }
+    }
+    @media (max-width: 420px) {
+        .bani-grid-all {
+            grid-template-columns: 1fr !important;
+        }
+    }
+</style>`);
+
+// Menambahkan Bar Statistik & Kotak Pencarian Cepat
+(function initStatsAndSearch(){
+    const subEl = document.querySelector('.sub');
+    if(subEl && !document.getElementById('familyStatsBar')){
+        subEl.insertAdjacentHTML('afterend', `
+            <div id="familyStatsBar" style="text-align:center;margin-bottom:14px">
+                <span id="statsPill" style="display:inline-block;background:rgba(22,163,74,0.12);color:#15803d;border:1px solid rgba(22,163,74,0.3);padding:5px 14px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:10px"></span>
+                <div style="position:relative;max-width:360px;margin:0 auto">
+                    <input type="text" id="searchBoxInput" oninput="handleQuickSearch(this.value)" placeholder="🔍 Cari nama anggota, pasangan, cucu..." style="width:100%;padding:9px 16px;border-radius:999px;border:1.5px solid #cbd5e1;font-size:13px;box-sizing:border-box;outline:none;box-shadow:0 3px 10px rgba(0,0,0,0.04)">
+                    <div id="searchResultsDrop" style="display:none;position:absolute;top:42px;left:0;right:0;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,0.18);z-index:85;max-height:240px;overflow-y:auto;text-align:left"></div>
+                </div>
+            </div>
+        `);
+    }
+})();
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+    let totalPeople = members.length;
+    members.forEach(m => {
+        if(m.spouse && m.spouse.trim() !== ''){
+            totalPeople += m.spouse.split(',').filter(s => s.trim() !== '').length;
+        }
+    });
+    const baniCount = members.filter(m => m.parentId === main.id).length;
+    pill.innerText = `📊 Total Tercatat: ${totalPeople} Jiwa  •  🌳 ${baniCount} Bani Utama`;
+}
+
+function findBaniPageForMember(memberId){
+    const main = getMain();
+    if(!main || memberId === main.id) return 'inti';
+    let curr = members.find(m => m.id === memberId);
+    let guard = 0;
+    while(curr && curr.parentId && guard < 20){
+        if(curr.parentId === main.id) return curr.id;
+        curr = members.find(m => m.id === curr.parentId);
+        guard++;
+    }
+    return 'inti';
+}
+
+function handleQuickSearch(query){
+    const drop = document.getElementById('searchResultsDrop');
+    const q = query.trim().toLowerCase();
+    if(!q){ drop.style.display = 'none'; return; }
+    const matches = [];
+    members.forEach(m => {
+        if(m.name.toLowerCase().includes(q)){
+            matches.push({ id: m.id, label: m.name, sub: m.spouse ? `Pasangan: ${m.spouse}` : 'Anggota Keluarga', photo: m.photo });
+        }
+        if(m.spouse && m.spouse.toLowerCase().includes(q)){
+            matches.push({ id: m.id, label: m.spouse, sub: `${m.spouseRole || 'Pasangan'} dari ${m.name}`, photo: m.spousePhoto || m.photo });
+        }
+    });
+    if(!matches.length){
+        drop.innerHTML = `<div style="padding:12px 16px;font-size:12.5px;color:#64748b">Nama "${query}" tidak ditemukan</div>`;
+    }else{
+        drop.innerHTML = matches.slice(0, 12).map(item => `
+            <div class="search-item" onclick="jumpToMember('${item.id}')" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,0.05)">
+                <img src="${item.photo || defaultPhoto}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #16a34a">
+                <div>
+                    <div style="font-weight:700;font-size:13px">${item.label}</div>
+                    <div style="font-size:11px;opacity:0.75">${item.sub}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+    drop.style.display = 'block';
+}
+
+function jumpToMember(memberId){
+    document.getElementById('searchResultsDrop').style.display = 'none';
+    document.getElementById('searchBoxInput').value = '';
+    const targetPage = findBaniPageForMember(memberId);
+    goPage(targetPage);
+    setTimeout(() => {
+        const el = document.querySelector(`[onclick*="showDet('${memberId}')"]`);
+        if(el){
+            const card = el.closest('.bani-unit-box') || el;
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('highlight-found');
+            setTimeout(() => card.classList.remove('highlight-found'), 3000);
+        }
+    }, 120);
+}
+
+const origRenderFinal = render;
+render = function(){
+    origRenderFinal();
+    updateFamilyStats();
+};
+// Menghitung total jiwa khusus halaman B & per Bani (menyembunyikan total pada halaman A. LELUHUR)
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){
+        pill.style.display = 'none';
+        return;
+    }
+
+    pill.style.display = 'inline-block';
+    if(page === 'inti'){
+        const totalAll = countSubtreePeople(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerText = `📊 Total Bani ${main.name}: ${totalAll} Jiwa  •  🌳 ${baniCount} Bani`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const totalBani = countSubtreePeople(baniHead.id);
+            const directChildren = members.filter(m => m.parentId === baniHead.id).length;
+            pill.innerText = `📊 Total Bani ${baniHead.name}: ${totalBani} Jiwa  •  👨‍👩‍👧‍👦 ${directChildren} Putra/Putri`;
+        }
+    }
+}
+function countSubtreePeople(rootId, visited = new Set()){
+    if(!rootId || visited.has(rootId)) return 0;
+    visited.add(rootId);
+    const person = members.find(m => m.id === rootId);
+    if(!person) return 0;
+    let total = 1;
+    if(person.spouse && person.spouse.trim() !== ''){
+        total += person.spouse.split(',').filter(s => s.trim() !== '').length;
+    }
+    const children = members.filter(m => m.parentId === rootId);
+    children.forEach(c => {
+        total += countSubtreePeople(c.id, visited);
+    });
+    return total;
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){
+        pill.style.display = 'none';
+        return;
+    }
+
+    pill.style.display = 'inline-block';
+    if(page === 'inti'){
+        const totalAll = countSubtreePeople(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerText = `📊 Total Bani ${main.name}: ${totalAll} Jiwa  •  🌳 ${baniCount} Bani`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const totalBani = countSubtreePeople(baniHead.id);
+            const directChildren = members.filter(m => m.parentId === baniHead.id).length;
+            pill.innerText = `📊 Total Bani ${baniHead.name}: ${totalBani} Jiwa  •  👨‍👩‍👧‍👦 ${directChildren} Putra/Putri`;
+        }
+    }
+}
+function countSpousesOf(person){
+    if(!person || !person.spouse || person.spouse.trim() === '') return 0;
+    return person.spouse.split(',').filter(s => s.trim() !== '').length;
+}
+
+function getBaniBreakdown(headId){
+    const head = members.find(m => m.id === headId);
+    if(!head) return null;
+
+    const headCount = 1 + countSpousesOf(head);
+    const anakList = members.filter(m => m.parentId === headId);
+    const jmlAnak = anakList.length;
+
+    let jmlMantu = 0;
+    let jmlCucu = 0;
+    let jmlCicit = 0;
+
+    anakList.forEach(anak => {
+        jmlMantu += countSpousesOf(anak);
+        const cucuList = members.filter(m => m.parentId === anak.id);
+        jmlCucu += cucuList.length;
+
+        cucuList.forEach(cucu => {
+            jmlMantu += countSpousesOf(cucu);
+            const cicitList = members.filter(m => m.parentId === cucu.id);
+            jmlCicit += cicitList.length;
+            cicitList.forEach(cicit => {
+                jmlMantu += countSpousesOf(cicit);
+            });
+        });
+    });
+
+    const totalKeseluruhan = headCount + jmlAnak + jmlMantu + jmlCucu + jmlCicit;
+    return { jmlAnak, jmlMantu, jmlCucu, jmlCicit, totalKeseluruhan };
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){
+        pill.style.display = 'none';
+        return;
+    }
+
+    pill.style.display = 'inline-block';
+    if(page === 'inti'){
+        const totalAll = countSubtreePeople(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerText = `🌳 Jumlah Keluarga: ${baniCount} Bani  •  👥 Total Keseluruhan: ${totalAll} Jiwa`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> &nbsp;•&nbsp; 💑 Mantu: <b>${d.jmlMantu}</b> &nbsp;•&nbsp; 🧒 Cucu: <b>${d.jmlCucu}</b> &nbsp;•&nbsp; 👶 Cicit: <b>${d.jmlCicit}</b> &nbsp;|&nbsp; 📊 Total Keseluruhan Bani: <b>${d.totalKeseluruhan} Jiwa</b>`;
+        }
+    }
+}
+function countSpousesOf(person){
+    if(!person || !person.spouse || person.spouse.trim() === '') return 0;
+    return person.spouse.split(',').filter(s => s.trim() !== '').length;
+}
+
+function getBaniBreakdown(headId){
+    const head = members.find(m => m.id === headId);
+    if(!head) return null;
+
+    const headCount = 1 + countSpousesOf(head);
+    const anakList = members.filter(m => m.parentId === headId);
+    const jmlAnak = anakList.length;
+
+    let jmlMantu = 0;
+    let jmlCucu = 0;
+    let jmlCicit = 0;
+
+    anakList.forEach(anak => {
+        jmlMantu += countSpousesOf(anak);
+        const cucuList = members.filter(m => m.parentId === anak.id);
+        jmlCucu += cucuList.length;
+
+        cucuList.forEach(cucu => {
+            jmlMantu += countSpousesOf(cucu);
+            const cicitList = members.filter(m => m.parentId === cucu.id);
+            jmlCicit += cicitList.length;
+            cicitList.forEach(cicit => {
+                jmlMantu += countSpousesOf(cicit);
+            });
+        });
+    });
+
+    const totalKeseluruhan = headCount + jmlAnak + jmlMantu + jmlCucu + jmlCicit;
+    return { jmlAnak, jmlMantu, jmlCucu, jmlCicit, totalKeseluruhan };
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){
+        pill.style.display = 'none';
+        return;
+    }
+
+    pill.style.display = 'inline-block';
+    if(page === 'inti'){
+        const totalAll = countSubtreePeople(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerText = `🌳 Jumlah Keluarga: ${baniCount} Bani  •  👥 Total Keseluruhan: ${totalAll} Jiwa`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> &nbsp;•&nbsp; 💑 Mantu: <b>${d.jmlMantu}</b> &nbsp;•&nbsp; 🧒 Cucu: <b>${d.jmlCucu}</b> &nbsp;•&nbsp; 👶 Cicit: <b>${d.jmlCicit}</b> &nbsp;|&nbsp; 📊 Total Keseluruhan Bani: <b>${d.totalKeseluruhan} Jiwa</b>`;
+        }
+    }
+}
+// Memperluas kotak pencarian: Nama, Alamat, Asal, Pekerjaan, & Sekolah/Kampus (Pelajar)
+const sInpEl = document.getElementById('searchBoxInput');
+if(sInpEl) sInpEl.placeholder = '🔍 Cari nama, alamat, asal, pekerjaan, sekolah...';
+
+function handleQuickSearch(query){
+    const drop = document.getElementById('searchResultsDrop');
+    const q = query.trim().toLowerCase();
+    if(!q){ drop.style.display = 'none'; return; }
+
+    const matches = [];
+    members.forEach(m => {
+        const nameMatch = (m.name || '').toLowerCase().includes(q);
+        const addrMatch = (m.address || '').toLowerCase().includes(q);
+        const jobMatch  = (m.job || '').toLowerCase().includes(q);
+
+        if(nameMatch || addrMatch || jobMatch){
+            const actLabel = m.actType === 'Pelajar' ? '🎓 Pelajar' : '💼 Pekerjaan';
+            const details = [];
+            if(m.job) details.push(`${actLabel}: ${m.job}`);
+            if(m.address) details.push(`🏠 ${m.address}`);
+            if(!details.length) details.push(m.spouse ? `Pasangan: ${m.spouse}` : 'Anggota Keluarga');
+            matches.push({ id: m.id, label: m.name, sub: details.join(' • '), photo: m.photo });
+        }
+
+        if(m.spouse && m.spouse.trim() !== ''){
+            const spNameMatch = m.spouse.toLowerCase().includes(q);
+            const spOrigMatch = (m.spouseOrigin || '').toLowerCase().includes(q);
+            const spJobMatch  = (m.spouseJob || '').toLowerCase().includes(q);
+
+            if(spNameMatch || spOrigMatch || spJobMatch){
+                const spActLabel = m.spActType === 'Pelajar' ? '🎓 Pelajar' : '💼 Pekerjaan';
+                const spDetails = [`${m.spouseRole || 'Pasangan'} dari ${m.name}`];
+                if(m.spouseJob) spDetails.push(`${spActLabel}: ${m.spouseJob}`);
+                if(m.spouseOrigin) spDetails.push(`📍 Asal: ${m.spouseOrigin}`);
+                matches.push({ id: m.id, label: m.spouse, sub: spDetails.join(' • '), photo: m.spousePhoto || m.photo });
+            }
+        }
+    });
+
+    if(!matches.length){
+        drop.innerHTML = `<div style="padding:12px 16px;font-size:12.5px;color:#64748b">Kata kunci "${query}" tidak ditemukan</div>`;
+    }else{
+        drop.innerHTML = matches.slice(0, 15).map(item => `
+            <div class="search-item" onclick="jumpToMember('${item.id}')" style="display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,0.05)">
+                <img src="${item.photo || defaultPhoto}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1.5px solid #16a34a">
+                <div>
+                    <div style="font-weight:700;font-size:13px">${item.label}</div>
+                    <div style="font-size:11px;opacity:0.8;line-height:1.3">${item.sub}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+    drop.style.display = 'block';
+}
+function nodeHTML(m,num=null){
+    const badge=num?`<div style="background:#2c3e50;color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;line-height:22px;margin:0 auto 6px">${num}</div>`:'';
+    const evMain=`onmouseenter="showHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const evSp=`onmouseenter="showSpouseHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const isDec = m.lifeStatus === 'Wafat';
+    const isSpDec = m.spLifeStatus === 'Wafat';
+    const mainDecTag = isDec ? `<span class="alm-tag">🕊️ Wafat</span>` : '';
+    const spDecTag = isSpDec ? `<span class="alm-tag">🕊️ Wafat</span>` : '';
+
+    if(m.spouse&&m.spouse.trim()!==''){
+        const spouses=m.spouse.split(',').map(s=>s.trim()).filter(Boolean);
+        const roleLbl=m.spouseRole||'Pasangan';
+        let spHTML=spouses.map((sp,idx)=>`<div class="scard ${isSpDec?'is-deceased':''}" style="padding:6px 10px;margin-bottom:3px" ${evSp}>${idx===0&&m.spousePhoto?`<img src="${m.spousePhoto}">`:''}<span class="nm">${sp}</span><span style="font-size:10px;color:#e65100;font-weight:700">${roleLbl}</span>${spDecTag}</div>`).join('');
+        return `<div style="display:inline-block;text-align:center">${badge}<div class="cg"><div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div><span>❤️</span><div style="display:flex;flex-direction:column">${spHTML}</div></div></div>`;
+    }
+    return `<div style="display:inline-block;text-align:center">${badge}<div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div></div>`;
+}
+
+function getLifeStats(rootId, visited = new Set()){
+    if(!rootId || visited.has(rootId)) return { hidup: 0, wafat: 0, total: 0 };
+    visited.add(rootId);
+    const p = members.find(m => m.id === rootId);
+    if(!p) return { hidup: 0, wafat: 0, total: 0 };
+
+    let hidup = p.lifeStatus === 'Wafat' ? 0 : 1;
+    let wafat = p.lifeStatus === 'Wafat' ? 1 : 0;
+
+    if(p.spouse && p.spouse.trim() !== ''){
+        const spCount = p.spouse.split(',').filter(s => s.trim() !== '').length;
+        if(p.spLifeStatus === 'Wafat') wafat += spCount;
+        else hidup += spCount;
+    }
+
+    members.filter(m => m.parentId === rootId).forEach(c => {
+        const sub = getLifeStats(c.id, visited);
+        hidup += sub.hidup;
+        wafat += sub.wafat;
+    });
+
+    return { hidup, wafat, total: hidup + wafat };
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){ pill.style.display = 'none'; return; }
+    pill.style.display = 'inline-block';
+
+    if(page === 'inti'){
+        const st = getLifeStats(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerHTML = `🌳 <b>${baniCount}</b> Bani &nbsp;|&nbsp; ✅ Hidup (Konsumsi): <b>${st.hidup}</b> &nbsp;•&nbsp; 🕊️ Wafat: <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah: <b>${st.total} Jiwa</b>`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            const st = getLifeStats(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b><br><span style="font-size:11.5px">✅ Hidup: <b>${st.hidup}</b> &nbsp;•&nbsp; 🕊️ Wafat: <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Total Bani: <b>${st.total} Jiwa</b></span>`;
+        }
+    }
+}
+
+const origHover3 = showHover;
+showHover = function(e, id){
+    origHover3(e, id);
+    const m = members.find(x => x.id === id);
+    const pop = document.getElementById('hoverPopup');
+    if(m && m.lifeStatus === 'Wafat' && pop){
+        pop.insertAdjacentHTML('beforeend', `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #cbd5e1;color:#475569;font-weight:700;font-size:11px">🕊️ Status: Sudah Wafat</div>`);
+    }
+};
+
+const origSpHover3 = showSpouseHover;
+showSpouseHover = function(e, id){
+    origSpHover3(e, id);
+    const m = members.find(x => x.id === id);
+    const pop = document.getElementById('hoverPopup');
+    if(m && m.spLifeStatus === 'Wafat' && pop){
+        pop.insertAdjacentHTML('beforeend', `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #fed7aa;color:#475569;font-weight:700;font-size:11px">🕊️ Status: Sudah Wafat</div>`);
+    }
+};
+
+const origEdit3 = openEditModal;
+openEditModal = function(id){
+    origEdit3(id);
+    const m = members.find(x => x.id === id); if(!m) return;
+    if(m.lifeStatus === 'Wafat' && document.getElementById('lifeDeceased')) document.getElementById('lifeDeceased').checked = true;
+    else if(document.getElementById('lifeAlive')) document.getElementById('lifeAlive').checked = true;
+    if(m.spLifeStatus === 'Wafat' && document.getElementById('spLifeDeceased')) document.getElementById('spLifeDeceased').checked = true;
+    else if(document.getElementById('spLifeAlive')) document.getElementById('spLifeAlive').checked = true;
+};
+
+const origAdd3 = openAddModal;
+openAddModal = function(){
+    origAdd3();
+    if(document.getElementById('lifeAlive')) document.getElementById('lifeAlive').checked = true;
+    if(document.getElementById('spLifeAlive')) document.getElementById('spLifeAlive').checked = true;
+};
+
+function saveMember(e){
+    e.preventDefault();
+    const id=document.getElementById('inpId').value,name=document.getElementById('inpName').value,spouse=document.getElementById('inpSpouse').value;
+    const lifeStatus=document.getElementById('lifeDeceased')?.checked?'Wafat':'Hidup';
+    const spLifeStatus=document.getElementById('spLifeDeceased')?.checked?'Wafat':'Hidup';
+    const spouseRole=document.getElementById('roleSuami')?.checked?'Suami':'Istri';
+    const spousePhone=document.getElementById('inpSpousePhone')?.value||'';
+    const spActType=document.getElementById('spActTypeStudent')?.checked?'Pelajar':'Pekerjaan';
+    const spouseJob=document.getElementById('inpSpouseJob')?.value||'';
+    const spouseOrigin=document.getElementById('inpSpouseOrigin')?.value||'';
+    const parentId=document.getElementById('inpParent').value,dob=document.getElementById('inpDob').value,phone=document.getElementById('inpPhone').value;
+    const actType=document.getElementById('actTypeStudent')?.checked?'Pelajar':'Pekerjaan';
+    const job=document.getElementById('inpJob')?.value||'';
+    const address=document.getElementById('inpAddress').value,cInps=document.querySelectorAll('.c-inp');
+    try{
+        const tid=id||Date.now().toString();
+        if(id){
+            const idx=members.findIndex(x=>x.id===id);
+            if(idx!==-1)members[idx]={...members[idx],name,lifeStatus,spouse,spLifeStatus,spouseRole,spousePhone,spActType,spouseJob,spouseOrigin,parentId,dob,phone,actType,job,address,photo:croppedMain||members[idx].photo,spousePhoto:croppedSpouse||members[idx].spousePhoto};
+        }else{
+            members.push({id:tid,parentId,name,lifeStatus,spouse,spLifeStatus,spouseRole,spousePhone,spActType,spouseJob,spouseOrigin,dob,phone,actType,job,address,photo:croppedMain||defaultPhoto,spousePhoto:croppedSpouse||''});
+        }
+        cInps.forEach((inp,i)=>{const cn=inp.value.trim();if(cn)members.push({id:(Date.now()+i+1).toString(),parentId:tid,name:cn,lifeStatus:'Hidup',spouse:'',spLifeStatus:'Hidup',spouseRole:'Istri',spousePhone:'',spActType:'Pekerjaan',spouseJob:'',spouseOrigin:'',dob:'',phone:'',actType:'Pelajar',job:'',address:'',photo:defaultPhoto,spousePhoto:''});});
+        croppedMain='';croppedSpouse='';
+        saveAll();render();closeModal('addModal');
+    }catch(err){alert('Memori penuh! Gunakan Simpan Cadangan.');}
+}
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+
+    if(page === 'leluhur'){ pill.style.display = 'none'; return; }
+    pill.style.display = 'inline-block';
+
+    if(page === 'inti'){
+        const st = getLifeStats(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerHTML = `🌳 <b>${baniCount}</b> Bani &nbsp;|&nbsp; ✅ Hidup: <b>${st.hidup}</b> &nbsp;•&nbsp; 🕊️ Wafat: <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah: <b>${st.total} Jiwa</b>`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            const st = getLifeStats(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b><br><span style="font-size:11.5px">✅ Hidup: <b>${st.hidup}</b> &nbsp;•&nbsp; 🕊️ Wafat: <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Total Bani: <b>${st.total} Jiwa</b></span>`;
+        }
+    }
+}
+// Pita Wafat di Tengah Bawah Nama + Klik Kanan "Beri Penanda Wafat" + Update Statistik Otomatis
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .alm-tag {
+        display: block !important;
+        width: fit-content !important;
+        margin: 4px auto 0 auto !important;
+        background: #334155 !important;
+        color: #ffffff !important;
+        font-size: 9px !important;
+        font-weight: 700 !important;
+        padding: 1.5px 7px !important;
+        border-radius: 999px !important;
+        border: 1px solid #94a3b8 !important;
+        text-align: center !important;
+        line-height: 1.2 !important;
+    }
+    #ctxMenuWafat {
+        display: none;
+        position: fixed;
+        z-index: 999;
+        background: #ffffff;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+        padding: 5px;
+        min-width: 195px;
+    }
+    #ctxMenuWafat button {
+        width: 100%;
+        background: transparent !important;
+        color: #1e293b !important;
+        text-align: left;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        border-radius: 7px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    #ctxMenuWafat button:hover { background: #f1f5f9 !important; }
+    body.dark-mode #ctxMenuWafat { background: #1e293b !important; border-color: #475569 !important; }
+    body.dark-mode #ctxMenuWafat button { color: #f8fafc !important; }
+    body.dark-mode #ctxMenuWafat button:hover { background: #334155 !important; }
+</style>`);
+
+if(!document.getElementById('ctxMenuWafat')){
+    document.body.insertAdjacentHTML('beforeend', `<div id="ctxMenuWafat"><button type="button" id="ctxWafatAction"></button></div>`);
+}
+window.addEventListener('click', () => {
+    const cm = document.getElementById('ctxMenuWafat');
+    if(cm) cm.style.display = 'none';
+});
+
+function openWafatContextMenu(e, id, isSpouse){
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(!adminActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hideHover();
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+
+    const currentlyWafat = isSpouse ? (m.spLifeStatus === 'Wafat') : (m.lifeStatus === 'Wafat');
+    const cm = document.getElementById('ctxMenuWafat');
+    const btn = document.getElementById('ctxWafatAction');
+    btn.innerHTML = currentlyWafat ? '✅ Ubah ke Masih Hidup' : '🎗️ Beri Penanda Wafat';
+    btn.onclick = () => {
+        if(isSpouse) m.spLifeStatus = currentlyWafat ? 'Hidup' : 'Wafat';
+        else m.lifeStatus = currentlyWafat ? 'Hidup' : 'Wafat';
+        saveAll();
+        render();
+        cm.style.display = 'none';
+    };
+
+    let x = e.clientX, y = e.clientY;
+    if(x + 205 > window.innerWidth) x = window.innerWidth - 210;
+    if(y + 50 > window.innerHeight) y = window.innerHeight - 55;
+    cm.style.left = x + 'px';
+    cm.style.top = y + 'px';
+    cm.style.display = 'block';
+}
+
+function twoRowGridHTML(children, isInti=false){
+    if(!children.length)return '';
+    const cols=children.length<=3?children.length:Math.ceil(children.length/2);
+    let h=`<div style="width:2px;height:22px;background:#bdc3c7;margin:0 auto"></div><div class="bani-grid-all" style="grid-template-columns:repeat(${cols},minmax(155px,auto))">`;
+    children.forEach((c,idx)=>{
+        const cucu=members.filter(x=>x.parentId===c.id);let sub='';
+        if(isInti){
+            const txt=cucu.length?`👨‍👩‍👧‍👦 ${cucu.length} Anak (Lihat Bani)`:'Belum ada data anak';
+            sub=`<div onclick="goPage('${c.id}')" style="margin-top:8px;background:${cucu.length?'#e8f5e9':'#f5f5f5'};color:${cucu.length?'#1b5e20':'#777'};border:1px solid #c8e6c9;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer">${txt}</div>`;
+        }else if(cucu.length){
+            sub=`<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #a5d6a7;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">`+cucu.map(cc=>{
+                const evC=`oncontextmenu="openWafatContextMenu(event,'${cc.id}',false)" onmouseenter="showHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const evSpC=`oncontextmenu="openWafatContextMenu(event,'${cc.id}',true)" onmouseenter="showSpouseHover(event,'${cc.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${cc.id}')"`;
+                const cicit=members.filter(z=>z.parentId===cc.id);
+                const ccWafatTag = cc.lifeStatus === 'Wafat' ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+                const spWafatTag = cc.spLifeStatus === 'Wafat' ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+                let spC=(cc.spouse&&cc.spouse.trim()!=='')?`<span style="font-size:10px;align-self:center">❤️</span><div style="text-align:center;cursor:pointer" ${evSpC}><img src="${cc.spousePhoto||defaultPhoto}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid #ef6c00;background:#fff3e0;display:block;margin:0 auto;${cc.spLifeStatus==='Wafat'?'filter:grayscale(50%)':''}"><div style="font-size:10px;font-weight:700;color:#e65100;margin-top:2px;max-width:58px;line-height:1.1">${cc.spouse.split(',')[0]}</div>${spWafatTag}</div>`:'';
+                let ctH=cicit.length?`<div style="margin-top:5px;padding-top:4px;border-top:1px dotted #ccc;display:flex;flex-wrap:wrap;justify-content:center;gap:4px">`+cicit.map(ct=>`<div style="background:#fff;border:1px solid #81c784;border-radius:6px;padding:2px 7px;font-size:10px;cursor:pointer;font-weight:600;color:#1b5e20;text-align:center" oncontextmenu="openWafatContextMenu(event,'${ct.id}',false)" onmouseenter="showHover(event,'${ct.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${ct.id}')">${ct.name}${ct.lifeStatus==='Wafat'?'<span class="alm-tag">🎗️ Wafat</span>':''}</div>`).join('')+`</div>`:'';
+                return `<div style="display:flex;flex-direction:column;align-items:center;background:#f9fbe7;padding:6px 8px;border-radius:10px;border:1px solid #dcedc8"><div style="display:flex;align-items:flex-start;gap:4px"><div style="text-align:center;cursor:pointer" ${evC}><img src="${cc.photo||defaultPhoto}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #2e7d32;background:#e8f5e9;display:block;margin:0 auto;${cc.lifeStatus==='Wafat'?'filter:grayscale(50%)':''}"><div style="font-size:10px;font-weight:700;color:#2c3e50;margin-top:2px;max-width:60px;line-height:1.1">${cc.name}</div>${ccWafatTag}</div>${spC}</div>${ctH}</div>`;
+            }).join('')+`</div>`;
+        }
+        h+=`<div class="bani-unit-box">${nodeHTML(c,idx+1)}${sub}</div>`;
+    });
+    return h+'</div>';
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+    if(page === 'leluhur'){ pill.style.display = 'none'; return; }
+    pill.style.display = 'inline-block';
+
+    if(page === 'inti'){
+        const st = getLifeStats(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerHTML = `🌳 <b>${baniCount}</b> Bani &nbsp;|&nbsp; ✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; 🎗️ Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b>`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            const st = getLifeStats(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b><br><span style="font-size:11.5px">✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; 🎗️ Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b></span>`;
+        }
+    }
+}
+// Memastikan pilihan Hidup/Wafat muncul di Form & Klik Kanan bekerja penuh (termasuk di atas foto)
+(function ensureWafatUI(){
+    const nameInp = document.getElementById('inpName');
+    if(nameInp && !document.getElementById('lifeAlive')){
+        nameInp.parentElement.insertAdjacentHTML('afterend', `<div class="fg" style="background:#f1f5f9;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1"><label style="margin-bottom:4px">Status Anggota:</label><div style="display:flex;gap:16px;font-size:13px;font-weight:700"><label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;color:#15803d"><input type="radio" name="lifeStatus" id="lifeAlive" value="Hidup" checked style="width:auto"> ✅ Masih Hidup</label><label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;color:#475569"><input type="radio" name="lifeStatus" id="lifeDeceased" value="Wafat" style="width:auto"> 🎗️ Sudah Wafat</label></div></div>`);
+    }
+    const spOriginInp = document.getElementById('inpSpouseOrigin');
+    if(spOriginInp && !document.getElementById('spLifeAlive')){
+        spOriginInp.insertAdjacentHTML('afterend', `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed #fed7aa"><label style="margin-bottom:4px;color:#9a3412">Status Pasangan:</label><div style="display:flex;gap:16px;font-size:12.5px;font-weight:700"><label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin:0;color:#15803d"><input type="radio" name="spLifeStatus" id="spLifeAlive" value="Hidup" checked style="width:auto"> ✅ Masih Hidup</label><label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin:0;color:#475569"><input type="radio" name="spLifeStatus" id="spLifeDeceased" value="Wafat" style="width:auto"> 🎗️ Sudah Wafat</label></div></div>`);
+    }
+})();
+
+document.addEventListener('contextmenu', function(e){
+    const adminOk = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(!adminOk) return;
+    const cardEl = e.target.closest('.card, .scard, [onclick*="showDet("]');
+    if(!cardEl) return;
+    const onclickStr = cardEl.getAttribute('onclick') || '';
+    const match = onclickStr.match(/showDet\('([^']+)'\)/);
+    if(!match) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const id = match[1];
+    const isSpouse = cardEl.classList.contains('scard') || onclickStr.includes('showSpouseHover');
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+
+    let cm = document.getElementById('ctxMenuWafat');
+    if(!cm){
+        document.body.insertAdjacentHTML('beforeend', `<div id="ctxMenuWafat" style="display:none;position:fixed;z-index:99999;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.25);padding:5px;min-width:195px"><button type="button" id="ctxWafatAction" style="width:100%;background:transparent;color:#1e293b;text-align:left;padding:8px 12px;font-size:12.5px;border-radius:7px;border:none;cursor:pointer;font-weight:700"></button></div>`);
+        cm = document.getElementById('ctxMenuWafat');
+        window.addEventListener('click', () => cm.style.display = 'none');
+    }
+    const isWafat = isSpouse ? (m.spLifeStatus === 'Wafat') : (m.lifeStatus === 'Wafat');
+    const btn = document.getElementById('ctxWafatAction');
+    btn.innerHTML = isWafat ? '✅ Ubah ke Masih Hidup' : '🎗️ Beri Penanda Wafat';
+    btn.onclick = () => {
+        if(isSpouse) m.spLifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        else m.lifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        saveAll(); render(); cm.style.display = 'none';
+    };
+    cm.style.left = Math.min(e.clientX, window.innerWidth - 210) + 'px';
+    cm.style.top = Math.min(e.clientY, window.innerHeight - 60) + 'px';
+    cm.style.display = 'block';
+}, true);
+// Mengubah lencana wafat menjadi pita merah kecil yang rapi tanpa teks & tanpa ikon burung
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .alm-tag {
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 3px auto 0 auto !important;
+        width: 14px !important;
+        height: 16px !important;
+        font-size: 0 !important;
+        color: transparent !important;
+        display: block !important;
+        background-repeat: no-repeat !important;
+        background-position: center !important;
+        background-size: contain !important;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 24 28'><path d='M12 2C8.5 2 6 4.5 6 8c0 2.5 1.8 5.2 4.2 8.2L5 24l3.5-1.5L12 17.5l3.5 5L19 24l-5.2-7.8C16.2 13.2 18 10.5 18 8c0-3.5-2.5-6-6-6zm0 3.2c1.6 0 2.8 1.2 2.8 2.8 0 1.4-1.1 3.2-2.8 5.3-1.7-2.1-2.8-3.9-2.8-5.3 0-1.6 1.2-2.8 2.8-2.8z' fill='%23dc2626'/></svg>") !important;
+    }
+</style>`);
+// Pita Merah Kecil Seragam (di Bawah Nama & di dalam Hover Popup)
+const redRibbonSVG = `<svg xmlns="http://w3.org" viewBox="0 0 24 28" style="width:13px;height:15px;display:inline-block;vertical-align:middle"><path d="M12 2C8.5 2 6 4.5 6 8c0 2.5 1.8 5.2 4.2 8.2L5 24l3.5-1.5L12 17.5l3.5 5L19 24l-5.2-7.8C16.2 13.2 18 10.5 18 8c0-3.5-2.5-6-6-6zm0 3.2c1.6 0 2.8 1.2 2.8 2.8 0 1.4-1.1 3.2-2.8 5.3-1.7-2.1-2.8-3.9-2.8-5.3 0-1.6 1.2-2.8 2.8-2.8z" fill="#dc2626"/></svg>`;
+
+function applyRedRibbons(){
+    // 1. Mengubah semua lencana .alm-tag di bawah nama menjadi pita merah kecil
+    document.querySelectorAll('.alm-tag').forEach(el => {
+        el.removeAttribute('class');
+        el.style.cssText = 'display:block;text-align:center;margin:3px auto 0 auto;line-height:1;';
+        el.innerHTML = redRibbonSVG;
+    });
+    // 2. Mengganti ikon burung di statistik atas jika ada
+    const pill = document.getElementById('statsPill');
+    if(pill && pill.innerHTML.includes('🕊️')){
+        pill.innerHTML = pill.innerHTML.replace(/🕊️/g, redRibbonSVG);
+    }
+}
+
+const origRenderRibbon = render;
+render = function(){
+    origRenderRibbon();
+    applyRedRibbons();
+};
+
+const origHoverRibbon = showHover;
+showHover = function(e, id){
+    origHoverRibbon(e, id);
+    const pop = document.getElementById('hoverPopup');
+    if(pop && pop.innerHTML.includes('🕊️')){
+        pop.innerHTML = pop.innerHTML.replace(/🕊️/g, redRibbonSVG);
+    }
+};
+
+const origSpHoverRibbon = showSpouseHover;
+showSpouseHover = function(e, id){
+    origSpHoverRibbon(e, id);
+    const pop = document.getElementById('hoverPopup');
+    if(pop && pop.innerHTML.includes('🕊️')){
+        pop.innerHTML = pop.innerHTML.replace(/🕊️/g, redRibbonSVG);
+    }
+};
+// Tema Mewah Deep Emerald & Gold + Ornamen Islami + Animasi Partikel & Kilau Cahaya
+document.head.insertAdjacentHTML('beforeend', `
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+    @keyframes floatParticles {
+        0% { transform: translateY(0px) scale(1); opacity: 0.2; }
+        50% { transform: translateY(-18px) scale(1.3); opacity: 0.85; }
+        100% { transform: translateY(0px) scale(1); opacity: 0.2; }
+    }
+    @keyframes goldShimmer {
+        0% { background-position: -200% center; }
+        100% { background-position: 200% center; }
+    }
+    @keyframes bgPatternMove {
+        0% { background-position: 0 0; }
+        100% { background-position: 120px 120px; }
+    }
+    @keyframes cardEntrance {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    body:not(.light-luxury) {
+        background-color: #0b1f18 !important;
+        background-image: 
+            radial-gradient(circle at 50% 0%, rgba(26, 77, 58, 0.85) 0%, rgba(11, 31, 24, 0.96) 75%),
+            url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://w3.org fill='none' stroke='%23d4af37' stroke-width='0.7' stroke-opacity='0.14'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Ccircle cx='40' cy='40' r='18'/%3E%3Cpath d='M40 12L68 40L40 68L12 40Z'/%3E%3C/g%3E%3C/svg%3E") !important;
+        animation: bgPatternMove 28s linear infinite !important;
+        color: #ecfdf5 !important;
+    }
+
+    body:not(.light-luxury) h1#appMainTitle {
+        background: linear-gradient(90deg, #6ee7b7 0%, #fde68a 35%, #d4af37 50%, #fde68a 65%, #6ee7b7 100%) !important;
+        background-size: 200% auto !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        animation: goldShimmer 6s linear infinite !important;
+        text-shadow: 0 4px 20px rgba(110, 231, 183, 0.15) !important;
+    }
+
+    body:not(.light-luxury) .sub { color: #a7f3d0 !important; opacity: 0.85; }
+
+    /* Ornamen Garis Emas Berlian di Bawah Judul */
+    .luxury-divider {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin: 8px auto 14px auto;
+        max-width: 340px;
+    }
+    .luxury-divider span.line {
+        flex: 1;
+        height: 1.5px;
+        background: linear-gradient(90deg, transparent, #d4af37, transparent);
+    }
+    .luxury-divider span.diamond {
+        color: #fbbf24;
+        font-size: 13px;
+        animation: floatParticles 3s ease-in-out infinite;
+    }
+
+    body:not(.light-luxury) .nav,
+    body:not(.light-luxury) .twrap {
+        background: rgba(16, 42, 33, 0.82) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.35) !important;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(253, 230, 138, 0.15) !important;
+    }
+
+    body:not(.light-luxury) .nbtn {
+        background: rgba(22, 58, 45, 0.9) !important;
+        color: #d1fae5 !important;
+        border: 1px solid rgba(110, 231, 183, 0.25) !important;
+    }
+    body:not(.light-luxury) .nbtn:hover {
+        border-color: #fbbf24 !important;
+        box-shadow: 0 0 12px rgba(251, 191, 36, 0.3) !important;
+    }
+    body:not(.light-luxury) .nbtn.act {
+        background: linear-gradient(135deg, #5eead4 0%, #2dd4bf 100%) !important;
+        color: #06281e !important;
+        font-weight: 800 !important;
+        border-color: #99f6e4 !important;
+        box-shadow: 0 4px 16px rgba(94, 234, 212, 0.35) !important;
+    }
+
+    body:not(.light-luxury) .badge {
+        background: linear-gradient(135deg, #13382b 0%, #0d281e 100%) !important;
+        color: #fde68a !important;
+        border: 1.5px solid #d4af37 !important;
+        box-shadow: 0 4px 18px rgba(212, 175, 55, 0.22) !important;
+    }
+
+    body:not(.light-luxury) #statsPill {
+        background: rgba(16, 48, 37, 0.85) !important;
+        color: #a7f3d0 !important;
+        border: 1px solid rgba(212, 175, 55, 0.45) !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3) !important;
+    }
+
+    body:not(.light-luxury) .bani-grid-all {
+        background: rgba(12, 33, 25, 0.75) !important;
+        border-top: 2px solid #d4af37 !important;
+    }
+
+    body:not(.light-luxury) .bani-unit-box {
+        background: linear-gradient(180deg, rgba(21, 54, 42, 0.92) 0%, rgba(14, 37, 29, 0.96) 100%) !important;
+        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
+        animation: cardEntrance 0.45s ease backwards !important;
+    }
+    body:not(.light-luxury) .bani-unit-box:hover {
+        border-color: #fbbf24 !important;
+        box-shadow: 0 10px 26px rgba(212, 175, 55, 0.22) !important;
+    }
+
+    body:not(.light-luxury) .cg {
+        background: rgba(10, 28, 21, 0.85) !important;
+        border: 1px solid rgba(212, 175, 55, 0.3) !important;
+    }
+    body:not(.light-luxury) .card {
+        background: linear-gradient(180deg, #164233 0%, #0e2c22 100%) !important;
+        border: 1.5px solid #5eead4 !important;
+        color: #ecfdf5 !important;
+    }
+    body:not(.light-luxury) .scard {
+        background: linear-gradient(180deg, #2e2412 0%, #1d160b 100%) !important;
+        border: 1.5px solid #fbbf24 !important;
+        color: #fef3c7 !important;
+    }
+    body:not(.light-luxury) .nm { color: #ffffff !important; }
+
+    body:not(.light-luxury) div[style*="background:#f9fbe7"] {
+        background: rgba(13, 36, 28, 0.9) !important;
+        border-color: rgba(94, 234, 212, 0.25) !important;
+    }
+    body:not(.light-luxury) div[style*="background:#f9fbe7"] div[style*="color:#2c3e50"] { color: #ecfdf5 !important; }
+    body:not(.light-luxury) div[style*="background:#f9fbe7"] div[style*="color:#e65100"] { color: #fcd34d !important; }
+    body:not(.light-luxury) div[style*="background:#fff"][style*="border:1px solid #81c784"] {
+        background: #164233 !important;
+        border-color: #5eead4 !important;
+        color: #a7f3d0 !important;
+    }
+
+    body:not(.light-luxury) .mcon,
+    body:not(.light-luxury) #hoverPopup,
+    body:not(.light-luxury) #searchBoxInput,
+    body:not(.light-luxury) #searchResultsDrop {
+        background: #102a21 !important;
+        color: #ecfdf5 !important;
+        border-color: rgba(212, 175, 55, 0.45) !important;
+    }
+    body:not(.light-luxury) .fg input,
+    body:not(.light-luxury) .fg select,
+    body:not(.light-luxury) .fg textarea {
+        background: #0a1c15 !important;
+        color: #ffffff !important;
+        border-color: rgba(94, 234, 212, 0.3) !important;
+    }
+
+    /* Partikel Cahaya Emas Melayang */
+    .gold-particle {
+        position: fixed;
+        border-radius: 50%;
+        background: radial-gradient(circle, #fde68a 0%, #d4af37 60%, transparent 100%);
+        pointer-events: none;
+        z-index: 1;
+        animation: floatParticles linear infinite;
+    }
+    body.light-luxury .gold-particle { display: none; }
+</style>
+`);
+
+// Menambahkan Ornamen Berlian Emas & Partikel Cahaya Melayang
+(function initLuxuryDecor(){
+    const titleEl = document.getElementById('appMainTitle');
+    if(titleEl && !document.querySelector('.luxury-divider')){
+        titleEl.insertAdjacentHTML('afterend', `<div class="luxury-divider"><span class="line"></span><span class="diamond">✦</span><span class="line"></span></div>`);
+    }
+    if(!document.querySelector('.gold-particle')){
+        for(let i = 0; i < 16; i++){
+            const size = (Math.random() * 4 + 2.5).toFixed(1);
+            const left = (Math.random() * 96 + 2).toFixed(1);
+            const top = (Math.random() * 92 + 4).toFixed(1);
+            const dur = (Math.random() * 4 + 3.5).toFixed(1);
+            const delay = (Math.random() * 3).toFixed(1);
+            document.body.insertAdjacentHTML('beforeend', `<div class="gold-particle" style="width:${size}px;height:${size}px;left:${left}%;top:${top}%;animation-duration:${dur}s;animation-delay:${delay}s"></div>`);
+        }
+    }
+})();
+
+// Menyelaraskan tombol sakelar Tema Mewah (Emerald Gold) vs Mode Terang
+isDarkMode = localStorage.getItem('nasabThemeMode') !== 'light';
+function applyThemeMode(){
+    document.body.classList.toggle('light-luxury', !isDarkMode);
+    document.body.classList.toggle('dark-mode', isDarkMode);
+    let themeBtn = document.getElementById('themeToggleBtn');
+    if(!themeBtn){
+        const ctrlBox = document.getElementById('adminCtrlBox') || document.querySelector('.hdr');
+        if(ctrlBox){
+            ctrlBox.insertAdjacentHTML('beforeend', `<button id="themeToggleBtn" type="button" onclick="toggleThemeMode()" style="font-size:11px;padding:5px 12px;border-radius:15px"></button>`);
+            themeBtn = document.getElementById('themeToggleBtn');
+        }
+    }
+    if(themeBtn){
+        themeBtn.innerText = isDarkMode ? '☀️ Mode Terang' : '✨ Mode Emerald Gold';
+        themeBtn.style.background = isDarkMode ? '#d4af37' : '#0f3d2e';
+        themeBtn.style.color = isDarkMode ? '#06281e' : '#fde68a';
+        themeBtn.style.border = '1px solid #d4af37';
+    }
+}
+// Penyelarasan Warna Teks Kontras & Kuning Keemasan pada Hover Popup & Modal Detail (Tema Emerald Gold)
+document.head.insertAdjacentHTML('beforeend', `<style>
+    body:not(.light-luxury) #hoverPopup {
+        background: linear-gradient(180deg, #133529 0%, #0b221a 100%) !important;
+        border: 1.5px solid #d4af37 !important;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65) !important;
+    }
+    /* Nama Utama (Kuning Keemasan) */
+    body:not(.light-luxury) #hoverPopup div[style*="color:#1b5e20"],
+    body:not(.light-luxury) #detName {
+        color: #fde68a !important;
+        text-shadow: 0 1px 6px rgba(253, 230, 138, 0.25) !important;
+    }
+    /* Nama Pasangan (Hijau Mint Terang Kontras) */
+    body:not(.light-luxury) #hoverPopup div[style*="color:#e65100"] {
+        color: #5eead4 !important;
+    }
+    /* Subjudul Keterangan Pasangan / Status */
+    body:not(.light-luxury) #hoverPopup div[style*="color:#666"],
+    body:not(.light-luxury) #hoverPopup div[style*="color:#555"],
+    body:not(.light-luxury) #detParent {
+        color: #a7f3d0 !important;
+        opacity: 0.95 !important;
+    }
+    /* Isi Teks Biodata (Putih Cerah) & Label (Emas Lembut) */
+    body:not(.light-luxury) #hoverPopup div[style*="line-height"],
+    body:not(.light-luxury) #detailModal p {
+        color: #f8fafc !important;
+    }
+    body:not(.light-luxury) #hoverPopup b,
+    body:not(.light-luxury) #detailModal strong {
+        color: #fbbf24 !important;
+    }
+    body:not(.light-luxury) #detPhone {
+        color: #5eead4 !important;
+    }
+</style>`);
+// Menutup jendela popup (Detail, Tambah/Edit, Pengaturan) saat mengklik area gelap di luar kotak
+document.querySelectorAll('.modal').forEach(modalEl => {
+    if(modalEl.id !== 'cropModal'){
+        modalEl.addEventListener('click', function(e){
+            if(e.target === modalEl) modalEl.style.display = 'none';
+        });
+    }
+});
+// Memisahkan hitungan Mantu (menantu anak) dan Cucu Mantu (menantu cucu) khusus pada halaman per Bani
+function getBaniBreakdown(headId){
+    const head = members.find(m => m.id === headId);
+    if(!head) return null;
+
+    const headCount = 1 + countSpousesOf(head);
+    const anakList = members.filter(m => m.parentId === headId);
+    const jmlAnak = anakList.length;
+
+    let jmlMantu = 0;
+    let jmlCucu = 0;
+    let jmlCucuMantu = 0;
+    let jmlCicit = 0;
+
+    anakList.forEach(anak => {
+        jmlMantu += countSpousesOf(anak);
+        const cucuList = members.filter(m => m.parentId === anak.id);
+        jmlCucu += cucuList.length;
+
+        cucuList.forEach(cucu => {
+            jmlCucuMantu += countSpousesOf(cucu);
+            const cicitList = members.filter(m => m.parentId === cucu.id);
+            jmlCicit += cicitList.length;
+            cicitList.forEach(cicit => {
+                jmlCucuMantu += countSpousesOf(cicit);
+            });
+        });
+    });
+
+    const totalKeseluruhan = headCount + jmlAnak + jmlMantu + jmlCucu + jmlCucuMantu + jmlCicit;
+    return { jmlAnak, jmlMantu, jmlCucu, jmlCucuMantu, jmlCicit, totalKeseluruhan };
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    const main = getMain();
+    if(!pill || !main) return;
+    if(page === 'leluhur'){ pill.style.display = 'none'; return; }
+    pill.style.display = 'inline-block';
+
+    if(page === 'inti'){
+        const st = getLifeStats(main.id);
+        const baniCount = members.filter(m => m.parentId === main.id).length;
+        pill.innerHTML = `🌳 <b>${baniCount}</b> Bani &nbsp;|&nbsp; ✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; ${redRibbonSVG} Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b>`;
+    }else{
+        const baniHead = members.find(m => m.id === page);
+        if(baniHead){
+            const d = getBaniBreakdown(baniHead.id);
+            const st = getLifeStats(baniHead.id);
+            pill.innerHTML = `👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 💍 Cucu Mantu: <b>${d.jmlCucuMantu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b><br><span style="font-size:11.5px">✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; ${redRibbonSVG} Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b></span>`;
+        }
+    }
+}
+// Menghias Mode Terang (Light Mode) menjadi Mewah (Royal Pearl, Emerald & Gold) + Animasi Gerak
+document.head.insertAdjacentHTML('beforeend', `<style>
+    @keyframes lightShimmer {
+        0% { background-position: -200% center; }
+        100% { background-position: 200% center; }
+    }
+    @keyframes lightFloat {
+        0% { transform: translateY(0px) scale(1); opacity: 0.35; }
+        50% { transform: translateY(-20px) scale(1.35); opacity: 0.9; }
+        100% { transform: translateY(0px) scale(1); opacity: 0.35; }
+    }
+
+    body.light-luxury {
+        background-color: #f3f9f5 !important;
+        background-image: 
+            radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.14) 0%, transparent 45%),
+            radial-gradient(circle at 85% 20%, rgba(217, 119, 6, 0.13) 0%, transparent 45%),
+            radial-gradient(circle at 50% 90%, rgba(5, 150, 105, 0.12) 0%, transparent 55%),
+            url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://w3.org fill='none' stroke='%23b45309' stroke-width='0.8' stroke-opacity='0.14'%3E%3Cpath d='M40 0L80 40L40 80L0 40Z'/%3E%3Ccircle cx='40' cy='40' r='18'/%3E%3Cpath d='M40 12L68 40L40 68L12 40Z'/%3E%3C/g%3E%3C/svg%3E") !important;
+        animation: bgPatternMove 28s linear infinite !important;
+    }
+
+    body.light-luxury h1#appMainTitle {
+        background: linear-gradient(90deg, #14532d 0%, #16a34a 35%, #d97706 50%, #16a34a 65%, #14532d 100%) !important;
+        background-size: 200% auto !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        animation: lightShimmer 6s linear infinite !important;
+    }
+
+    body.light-luxury .nav,
+    body.light-luxury .twrap {
+        background: rgba(255, 255, 255, 0.86) !important;
+        backdrop-filter: blur(12px) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.45) !important;
+        box-shadow: 0 12px 32px rgba(20, 83, 45, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    }
+
+    body.light-luxury .nbtn {
+        background: linear-gradient(180deg, #ffffff 0%, #f1f8f4 100%) !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+    }
+    body.light-luxury .nbtn:hover {
+        border-color: #d97706 !important;
+        background: #fefce8 !important;
+        color: #92400e !important;
+        box-shadow: 0 4px 12px rgba(217, 119, 6, 0.18) !important;
+    }
+    body.light-luxury .nbtn.act {
+        background: linear-gradient(135deg, #15803d 0%, #0f5132 100%) !important;
+        color: #fef08a !important;
+        border: 1.5px solid #d4af37 !important;
+        box-shadow: 0 4px 14px rgba(21, 128, 61, 0.28) !important;
+    }
+
+    body.light-luxury #statsPill {
+        background: linear-gradient(135deg, rgba(236, 253, 245, 0.95) 0%, rgba(254, 252, 232, 0.95) 100%) !important;
+        border: 1.5px solid #d4af37 !important;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.18) !important;
+    }
+
+    body.light-luxury .bani-grid-all {
+        background: linear-gradient(180deg, rgba(240, 253, 244, 0.85) 0%, rgba(255, 255, 255, 0.95) 100%) !important;
+        border-top: 2.5px solid #d4af37 !important;
+    }
+
+    body.light-luxury .bani-unit-box {
+        background: linear-gradient(180deg, #ffffff 0%, #f8fcfa 100%) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.4) !important;
+        box-shadow: 0 8px 20px rgba(20, 83, 45, 0.06) !important;
+        animation: cardEntrance 0.45s ease backwards !important;
+    }
+    body.light-luxury .bani-unit-box:hover {
+        border-color: #d97706 !important;
+        box-shadow: 0 12px 26px rgba(217, 119, 6, 0.16) !important;
+    }
+
+    body.light-luxury .gold-particle {
+        display: block !important;
+        background: radial-gradient(circle, #f59e0b 0%, #10b981 65%, transparent 100%) !important;
+        animation-name: lightFloat !important;
+    }
+</style>`);
+// Penyesuaian Otomatis Layar HP Potret: 3 Kolom per Baris (3 Atas, 3 Tengah, Sisanya Bawah) & Skala Pas Layar
+document.head.insertAdjacentHTML('beforeend', `<style>
+    @media (max-width: 768px) {
+        body { padding: 8px !important; }
+        .box { width: 100% !important; max-width: 100% !important; }
+        .nav { padding: 8px !important; gap: 5px !important; }
+        .nbtn { padding: 6px 10px !important; font-size: 11px !important; }
+        .twrap { padding: 12px 6px !important; overflow-x: hidden !important; }
+        .bani-grid-all {
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 10px 6px !important;
+            padding: 12px 6px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .bani-unit-box {
+            padding: 6px 4px !important;
+            border-radius: 10px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .cg {
+            flex-direction: column !important;
+            gap: 2px !important;
+            padding: 4px !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        .cg > span { font-size: 9px !important; line-height: 1 !important; }
+        .card, .scard {
+            min-width: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            padding: 4px 2px !important;
+            box-sizing: border-box !important;
+        }
+        .card img, .scard img {
+            width: 30px !important;
+            height: 30px !important;
+            margin-bottom: 2px !important;
+        }
+        .nm {
+            font-size: 9.5px !important;
+            line-height: 1.15 !important;
+            word-break: break-word !important;
+        }
+        .bani-unit-box div[onclick*="goPage"] {
+            font-size: 9px !important;
+            padding: 3px 5px !important;
+            margin-top: 5px !important;
+        }
+    }
+</style>`);
+// Tata Letak Header Bani 3 Kolom: 2 Lingkaran Pintasan (Kiri), Profil + Segitiga Navigasi (Tengah), & Statistik (Kanan)
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .bani-top-bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        margin-bottom: 6px;
+    }
+    .shortcut-circles {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 14px;
+        padding-left: 10px;
+    }
+    .sc-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        cursor: pointer;
+        position: relative;
+    }
+    .sc-circle {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        border: 2px solid #d4af37;
+        background: rgba(16, 48, 37, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        box-shadow: 0 4px 14px rgba(212, 175, 55, 0.25);
+        transition: transform 0.2s, box-shadow 0.2s;
+        font-size: 22px;
+    }
+    body.light-luxury .sc-circle {
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(20, 83, 45, 0.12);
+    }
+    .sc-circle:hover {
+        transform: scale(1.08);
+        box-shadow: 0 6px 18px rgba(251, 191, 36, 0.45);
+    }
+    .sc-circle img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .sc-lbl {
+        font-size: 10px;
+        font-weight: 800;
+        margin-top: 4px;
+        color: #fde68a;
+        text-align: center;
+    }
+    body.light-luxury .sc-lbl { color: #14532d; }
+    .sc-edit-btn {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        background: #d4af37 !important;
+        color: #06281e !important;
+        border-radius: 50% !important;
+        width: 20px !important;
+        height: 20px !important;
+        padding: 0 !important;
+        font-size: 10px !important;
+        line-height: 20px !important;
+        text-align: center !important;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .center-nav-group {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+    }
+    .tri-nav-btn {
+        background: transparent !important;
+        border: none !important;
+        padding: 6px !important;
+        cursor: pointer;
+        transition: transform 0.2s, filter 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .tri-nav-btn:hover {
+        transform: scale(1.18);
+        filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7));
+    }
+    .tri-nav-btn:disabled {
+        opacity: 0.25;
+        cursor: default;
+        transform: none;
+        filter: none;
+    }
+    .right-stats-box {
+        display: flex;
+        justify-content: flex-end;
+        padding-right: 10px;
+    }
+    .right-stats-card {
+        background: rgba(16, 48, 37, 0.85);
+        border: 1.5px solid rgba(212, 175, 55, 0.55);
+        border-radius: 14px;
+        padding: 10px 14px;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #ecfdf5;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+        text-align: left;
+    }
+    body.light-luxury .right-stats-card {
+        background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 100%);
+        color: #1e293b;
+        border-color: #d4af37;
+    }
+    @media (max-width: 900px) {
+        .bani-top-bar { grid-template-columns: 1fr; gap: 12px; }
+        .shortcut-circles, .right-stats-box { justify-content: center; padding: 0; }
+    }
+</style>`);
+
+// Menyembunyikan pill statistik lama di atas karena sudah pindah ke kotak kanan atas
+const oldPill = document.getElementById('statsPill');
+if(oldPill) oldPill.style.display = 'none';
+
+function uploadShortcutPhoto(slot){
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = e => {
+        const file = e.target.files[0]; if(!file) return;
+        const r = new FileReader();
+        r.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+                const cv = document.createElement('canvas');
+                cv.width = 200; cv.height = 200;
+                const s = Math.max(200/img.width, 200/img.height);
+                cv.getContext('2d').drawImage(img, (200-img.width*s)/2, (200-img.height*s)/2, img.width*s, img.height*s);
+                const url = cv.toDataURL('image/jpeg', 0.85);
+                if(slot === 'leluhur') cfg.shortcutLeluhurImg = url;
+                else cfg.shortcutIntiImg = url;
+                saveAll(); render();
+            };
+            img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+    };
+    inp.click();
+}
+
+function buildTopBarHTML(centerProfileHTML, statsHTML){
+    const main = getMain();
+    const baniList = main ? members.filter(m => m.parentId === main.id) : [];
+    const pageOrder = ['leluhur', 'inti', ...baniList.map(b => b.id)];
+    const curIdx = pageOrder.indexOf(page);
+    const prevPage = curIdx > 0 ? pageOrder[curIdx - 1] : null;
+    const nextPage = (curIdx !== -1 && curIdx < pageOrder.length - 1) ? pageOrder[curIdx + 1] : null;
+
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    const imgLeluhur = cfg.shortcutLeluhurImg ? `<img src="${cfg.shortcutLeluhurImg}">` : `📜`;
+    const imgInti = cfg.shortcutIntiImg ? `<img src="${cfg.shortcutIntiImg}">` : `🌳`;
+    const editBtnL = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Leluhur" onclick="event.stopPropagation();uploadShortcutPhoto('leluhur')">📷</button>` : '';
+    const editBtnI = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Utama" onclick="event.stopPropagation();uploadShortcutPhoto('inti')">📷</button>` : '';
+
+    const triLeftSVG = `<svg width="28" height="32" viewBox="0 0 24 28"><polygon points="22,2 2,14 22,26" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/></svg>`;
+    const triRightSVG = `<svg width="28" height="32" viewBox="0 0 24 28"><polygon points="2,2 22,14 2,26" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/></svg>`;
+
+    return `
+    <div class="bani-top-bar">
+        <div class="shortcut-circles">
+            <div class="sc-item" onclick="goPage('leluhur')" title="Ke Halaman A. Leluhur">
+                <div class="sc-circle">${imgLeluhur}</div>
+                <span class="sc-lbl">A. LELUHUR</span>
+                ${editBtnL}
+            </div>
+            <div class="sc-item" onclick="goPage('inti')" title="Ke Halaman B. Putra Putri ${main ? main.name : ''}">
+                <div class="sc-circle">${imgInti}</div>
+                <span class="sc-lbl">B. ${main ? main.name.toUpperCase() : 'UTAMA'}</span>
+                ${editBtnI}
+            </div>
+        </div>
+        <div class="center-nav-group">
+            <button type="button" class="tri-nav-btn" ${prevPage ? `onclick="goPage('${prevPage}')"` : 'disabled'} title="Halaman Sebelumnya">${triLeftSVG}</button>
+            ${centerProfileHTML}
+            <button type="button" class="tri-nav-btn" ${nextPage ? `onclick="goPage('${nextPage}')"` : 'disabled'} title="Halaman Sesudahnya">${triRightSVG}</button>
+        </div>
+        <div class="right-stats-box">
+            ${statsHTML ? `<div class="right-stats-card">${statsHTML}</div>` : ''}
+        </div>
+    </div>`;
+}
+
+function updateFamilyStats(){
+    const pill = document.getElementById('statsPill');
+    if(pill) pill.style.display = 'none';
+}
+
+function renderTree(){
+    const box=document.getElementById('familyTree'),badge=document.getElementById('currentPageTitle'),main=getMain();
+    if(!main){badge.innerText='Belum Ada Data Keluarga';box.innerHTML='<p style="color:#888;text-align:center">Klik <b>"+ Tambah Anggota"</b> untuk mulai mengisi data.</p>';return;}
+
+    if(page==='leluhur'){
+        const coupleLabel=(main.spouse&&main.spouse.trim()!=='')?`${main.name} & ${main.spouse}`.toUpperCase():main.name.toUpperCase();
+        badge.innerText=`SILSILAH LELUHUR ${coupleLabel}`;
+        const imgView=cfg.ancestorImg
+            ? `<div style="width:100%;margin-top:12px"><img src="${cfg.ancestorImg}" onclick="viewFullPhoto(cfg.ancestorImg,'Bagan Silsilah Leluhur ${main.name}')" title="Klik gambar untuk perbesar layar penuh" style="width:100%;height:auto;display:block;border-radius:10px;border:2px solid #d4af37;cursor:zoom-in;box-shadow:0 4px 12px rgba(0,0,0,.2)"></div>`
+            : `<div style="border:2px dashed #d4af37;border-radius:12px;padding:40px 20px;margin-top:12px;text-align:center"><b>Belum ada gambar bagan leluhur</b><br><small>Klik tombol upload di atas untuk mengunggah file JPG mode landscape</small></div>`;
+        const delBtn=cfg.ancestorImg?`<button type="button" class="b-dang" onclick="removeAncestorImg()">🗑️ Hapus Gambar</button>`:'';
+        const nextBtn=`<div style="margin-top:22px;text-align:center"><button type="button" onclick="goPage('inti');window.scrollTo({top:0,behavior:'smooth'})" style="padding:12px 24px;font-size:14px;border-radius:25px">⬇️ Lanjut ke B. PUTRA PUTRI ${main.name.toUpperCase()}</button></div>`;
+        box.innerHTML=`<div style="width:100%;text-align:center"><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap"><button type="button" onclick="document.getElementById('ancImgInp').click()">🖼️ Upload Gambar Bagan Leluhur (JPG Landscape)</button>${delBtn}<input type="file" id="ancImgInp" accept="image/*" style="display:none" onchange="handleAncestorImgUpload(event)"></div>${imgView}${nextBtn}</div>`;
+    }else if(page==='inti'){
+        badge.innerText=`PUTRA PUTRI ${main.name.toUpperCase()}`;
+        const anak=members.filter(m=>m.parentId===main.id);
+        const st = getLifeStats(main.id);
+        const statsHTML = `<div>🌳 Jumlah Keluarga: <b>${anak.length} Bani</b></div><div>✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; ${redRibbonSVG} Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b></div>`;
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${buildTopBarHTML(nodeHTML(main), statsHTML)}${twoRowGridHTML(anak,true)}</div>`;
+    }else{
+        const head=members.find(m=>m.id===page);if(!head){page='inti';render();return;}
+        badge.innerText=`SILSILAH BANI ${head.name.toUpperCase()} (ANAK & CUCU)`;
+        const anak=members.filter(m=>m.parentId===head.id);
+        const d = getBaniBreakdown(head.id);
+        const st = getLifeStats(head.id);
+        const statsHTML = `<div>👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 💍 Cucu Mantu: <b>${d.jmlCucuMantu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b></div><div style="margin-top:3px;padding-top:3px;border-top:1px dashed rgba(212,175,55,0.4)">✅ Hidup : <b>${st.hidup}</b> &nbsp;•&nbsp; ${redRibbonSVG} Wafat : <b>${st.wafat}</b> &nbsp;•&nbsp; 📊 Jumlah : <b>${st.total}</b></div>`;
+        box.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;width:100%">${buildTopBarHTML(nodeHTML(head), statsHTML)}${twoRowGridHTML(anak,false)}</div>`;
+    }
+}
+// Animasi Outline Emas Mengelilingi Segitiga Navigasi + Cincin Cahaya Berputar pada 2 Lingkaran Pintasan
+document.head.insertAdjacentHTML('beforeend', `<style>
+    @keyframes spinHalo {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    @keyframes dashTriangle {
+        to { stroke-dashoffset: -72; }
+    }
+
+    /* Cincin Cahaya Emas Berputar pada 2 Lingkaran Pintasan */
+    .sc-circle-wrap {
+        position: relative;
+        width: 66px;
+        height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .sc-circle-wrap::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        padding: 2.5px;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        animation: spinHalo 3.2s linear infinite;
+        pointer-events: none;
+    }
+    .sc-circle {
+        width: 56px !important;
+        height: 56px !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.5) !important;
+        z-index: 2;
+    }
+
+    /* Segitiga Navigasi: Kuning Keemasan di Emerald Gold, Hijau + Outline Emas Bergerak di Mode Terang */
+    .tri-poly-main {
+        fill: #eab308;
+        transition: fill 0.3s ease;
+    }
+    .tri-poly-outline {
+        fill: none;
+        stroke: #fef08a;
+        stroke-width: 2.2;
+        stroke-dasharray: 24 12;
+        animation: dashTriangle 1.8s linear infinite;
+    }
+    body.light-luxury .tri-poly-main {
+        fill: #15803d !important;
+    }
+    body.light-luxury .tri-poly-outline {
+        stroke: #eab308 !important;
+        stroke-width: 2.5 !important;
+    }
+</style>`);
+
+function buildTopBarHTML(centerProfileHTML, statsHTML){
+    const main = getMain();
+    const baniList = main ? members.filter(m => m.parentId === main.id) : [];
+    const pageOrder = ['leluhur', 'inti', ...baniList.map(b => b.id)];
+    const curIdx = pageOrder.indexOf(page);
+    const prevPage = curIdx > 0 ? pageOrder[curIdx - 1] : null;
+    const nextPage = (curIdx !== -1 && curIdx < pageOrder.length - 1) ? pageOrder[curIdx + 1] : null;
+
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    const imgLeluhur = cfg.shortcutLeluhurImg ? `<img src="${cfg.shortcutLeluhurImg}">` : `📜`;
+    const imgInti = cfg.shortcutIntiImg ? `<img src="${cfg.shortcutIntiImg}">` : `🌳`;
+    const editBtnL = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Leluhur" onclick="event.stopPropagation();uploadShortcutPhoto('leluhur')">📷</button>` : '';
+    const editBtnI = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Utama" onclick="event.stopPropagation();uploadShortcutPhoto('inti')">📷</button>` : '';
+
+    const triLeftSVG = `<svg width="32" height="36" viewBox="0 0 26 30"><polygon class="tri-poly-main" points="23,3 3,15 23,27"/><polygon class="tri-poly-outline" points="23,3 3,15 23,27"/></svg>`;
+    const triRightSVG = `<svg width="32" height="36" viewBox="0 0 26 30"><polygon class="tri-poly-main" points="3,3 23,15 3,27"/><polygon class="tri-poly-outline" points="3,3 23,15 3,27"/></svg>`;
+
+    return `
+    <div class="bani-top-bar">
+        <div class="shortcut-circles">
+            <div class="sc-item" onclick="goPage('leluhur')" title="Ke Halaman A. Leluhur">
+                <div class="sc-circle-wrap"><div class="sc-circle">${imgLeluhur}</div></div>
+                <span class="sc-lbl">A. LELUHUR</span>
+                ${editBtnL}
+            </div>
+            <div class="sc-item" onclick="goPage('inti')" title="Ke Halaman B. Putra Putri ${main ? main.name : ''}">
+                <div class="sc-circle-wrap"><div class="sc-circle">${imgInti}</div></div>
+                <span class="sc-lbl">B. ${main ? main.name.toUpperCase() : 'UTAMA'}</span>
+                ${editBtnI}
+            </div>
+        </div>
+        <div class="center-nav-group">
+            <button type="button" class="tri-nav-btn" ${prevPage ? `onclick="goPage('${prevPage}')"` : 'disabled'} title="Halaman Sebelumnya">${triLeftSVG}</button>
+            ${centerProfileHTML}
+            <button type="button" class="tri-nav-btn" ${nextPage ? `onclick="goPage('${nextPage}')"` : 'disabled'} title="Halaman Sesudahnya">${triRightSVG}</button>
+        </div>
+        <div class="right-stats-box">
+            ${statsHTML ? `<div class="right-stats-card">${statsHTML}</div>` : ''}
+        </div>
+    </div>`;
+}
+// Animasi Cahaya Berputar Natural pada Segitiga Navigasi (Identik dengan Cincin Cahaya 2 Lingkaran A & B)
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .tri-halo-wrap {
+        position: relative;
+        width: 38px;
+        height: 42px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .tri-halo-left {
+        clip-path: polygon(88% 8%, 8% 50%, 88% 92%);
+    }
+    .tri-halo-right {
+        clip-path: polygon(12% 8%, 92% 50%, 12% 92%);
+    }
+    .tri-halo-ring {
+        position: absolute;
+        inset: -14px;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%);
+        animation: spinHalo 3.2s linear infinite;
+        pointer-events: none;
+    }
+    .tri-halo-inner {
+        position: absolute;
+        inset: 3px;
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        z-index: 2;
+    }
+    body.light-luxury .tri-halo-inner {
+        background: linear-gradient(135deg, #16a34a 0%, #14532d 100%) !important;
+    }
+    body.light-luxury .tri-halo-ring {
+        background: conic-gradient(from 0deg, transparent 10%, #d97706 42%, #fde047 52%, #d97706 62%, transparent 88%) !important;
+    }
+</style>`);
+
+function buildTopBarHTML(centerProfileHTML, statsHTML){
+    const main = getMain();
+    const baniList = main ? members.filter(m => m.parentId === main.id) : [];
+    const pageOrder = ['leluhur', 'inti', ...baniList.map(b => b.id)];
+    const curIdx = pageOrder.indexOf(page);
+    const prevPage = curIdx > 0 ? pageOrder[curIdx - 1] : null;
+    const nextPage = (curIdx !== -1 && curIdx < pageOrder.length - 1) ? pageOrder[curIdx + 1] : null;
+
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    const imgLeluhur = cfg.shortcutLeluhurImg ? `<img src="${cfg.shortcutLeluhurImg}">` : `📜`;
+    const imgInti = cfg.shortcutIntiImg ? `<img src="${cfg.shortcutIntiImg}">` : `🌳`;
+    const editBtnL = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Leluhur" onclick="event.stopPropagation();uploadShortcutPhoto('leluhur')">📷</button>` : '';
+    const editBtnI = adminActive ? `<button type="button" class="sc-edit-btn" title="Ganti foto pintasan Utama" onclick="event.stopPropagation();uploadShortcutPhoto('inti')">📷</button>` : '';
+
+    const triLeftHTML = `<div class="tri-halo-wrap tri-halo-left"><div class="tri-halo-ring"></div><div class="tri-halo-inner tri-halo-left"></div></div>`;
+    const triRightHTML = `<div class="tri-halo-wrap tri-halo-right"><div class="tri-halo-ring"></div><div class="tri-halo-inner tri-halo-right"></div></div>`;
+
+    return `
+    <div class="bani-top-bar">
+        <div class="shortcut-circles">
+            <div class="sc-item" onclick="goPage('leluhur')" title="Ke Halaman A. Leluhur">
+                <div class="sc-circle-wrap"><div class="sc-circle">${imgLeluhur}</div></div>
+                <span class="sc-lbl">A. LELUHUR</span>
+                ${editBtnL}
+            </div>
+            <div class="sc-item" onclick="goPage('inti')" title="Ke Halaman B. Putra Putri ${main ? main.name : ''}">
+                <div class="sc-circle-wrap"><div class="sc-circle">${imgInti}</div></div>
+                <span class="sc-lbl">B. ${main ? main.name.toUpperCase() : 'UTAMA'}</span>
+                ${editBtnI}
+            </div>
+        </div>
+        <div class="center-nav-group">
+            <button type="button" class="tri-nav-btn" ${prevPage ? `onclick="goPage('${prevPage}')"` : 'disabled'} title="Halaman Sebelumnya">${triLeftHTML}</button>
+            ${centerProfileHTML}
+            <button type="button" class="tri-nav-btn" ${nextPage ? `onclick="goPage('${nextPage}')"` : 'disabled'} title="Halaman Sesudahnya">${triRightHTML}</button>
+        </div>
+        <div class="right-stats-box">
+            ${statsHTML ? `<div class="right-stats-card">${statsHTML}</div>` : ''}
+        </div>
+    </div>`;
+}
+// Memastikan Layar HP Potret Menggunakan Skala Penuh & Susunan 3 Kolom (3 Baris: 3-3-2) yang Besar & Jelas
+(function fixMobileViewportAndGrid(){
+    let vp = document.querySelector('meta[name="viewport"]');
+    if(!vp){
+        document.head.insertAdjacentHTML('beforeend', '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">');
+    }else{
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0');
+    }
+
+    document.head.insertAdjacentHTML('beforeend', `<style>
+        @media screen and (max-width: 820px) {
+            html, body {
+                width: 100% !important;
+                max-width: 100vw !important;
+                overflow-x: hidden !important;
+                padding: 8px 6px !important;
+                box-sizing: border-box !important;
+            }
+            .box {
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+            h1#appMainTitle {
+                font-size: 20px !important;
+                line-height: 1.25 !important;
+            }
+            .nav {
+                padding: 8px !important;
+                gap: 5px !important;
+            }
+            .nbtn {
+                padding: 6px 10px !important;
+                font-size: 11px !important;
+            }
+            .twrap {
+                padding: 14px 6px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                overflow-x: hidden !important;
+            }
+            /* Susunan 3 Kolom per Baris (8 Anak = 3 Atas, 3 Tengah, 2 Bawah) */
+            .bani-grid-all {
+                display: grid !important;
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+                gap: 12px 6px !important;
+                padding: 12px 4px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .bani-unit-box {
+                width: 100% !important;
+                min-width: 0 !important;
+                padding: 8px 4px !important;
+                border-radius: 12px !important;
+                box-sizing: border-box !important;
+            }
+            /* Susunan Vertikal Suami-Istri di Dalam Kotak HP agar Foto & Nama Lebih Besar */
+            .bani-unit-box .cg {
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                gap: 3px !important;
+                padding: 4px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+            .bani-unit-box .cg > span {
+                font-size: 10px !important;
+                line-height: 1 !important;
+            }
+            .bani-unit-box .card,
+            .bani-unit-box .scard {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                padding: 5px 3px !important;
+                box-sizing: border-box !important;
+            }
+            .bani-unit-box .card img,
+            .bani-unit-box .scard img {
+                width: 40px !important;
+                height: 40px !important;
+                margin-bottom: 3px !important;
+            }
+            .bani-unit-box .nm {
+                font-size: 10.5px !important;
+                line-height: 1.2 !important;
+                word-break: break-word !important;
+            }
+            /* Bagian Cucu di Bawah Anak */
+            .bani-unit-box div[style*="background:#f9fbe7"] {
+                padding: 4px !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+            }
+        }
+    </style>`);
+})();
+// 2. Logika Menu Samping (Garis Tiga ☰) & Zoom Perbesar/Perkecil (Kaca Pembesar 🔍)
+(function initDrawerAndZoom(){
+    if(!document.getElementById('btnOpenDrawer')){
+        document.body.insertAdjacentHTML('beforeend', `
+            <button type="button" id="btnOpenDrawer" class="top-corner-btn" onclick="openSideDrawer()" title="Menu Daftar Bani">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <button type="button" id="btnOpenZoom" class="top-corner-btn" onclick="toggleZoomPanel()" title="Perbesar / Perkecil Tampilan">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <div id="zoomControlPanel">
+                <button type="button" class="b-warn" onclick="adjustTreeZoom(-0.12)" title="Perkecil">➖</button>
+                <span id="zoomLevelText" style="font-size:12px;font-weight:800;min-width:42px;text-align:center">100%</span>
+                <button type="button" onclick="adjustTreeZoom(0.12)" title="Perbesar">➕</button>
+                <button type="button" class="b-blue" onclick="resetTreeZoom()" style="font-size:11px !important">Reset</button>
+            </div>
+            <div id="sideDrawerOverlay" onclick="closeSideDrawer()"></div>
+            <div id="sideDrawer">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(212,175,55,0.35);padding-bottom:10px;margin-bottom:12px">
+                    <span style="font-weight:800;font-size:14px;color:#fde68a">🌳 DAFTAR HALAMAN</span>
+                    <button type="button" onclick="closeSideDrawer()" style="background:transparent !important;color:#ef4444 !important;font-size:20px;padding:0 6px">✕</button>
+                </div>
+                <div id="sideDrawerList"></div>
+            </div>
+        `);
+    }
+})();
+
+let currentTreeScale = 1;
+function toggleZoomPanel(){
+    const p = document.getElementById('zoomControlPanel');
+    p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+}
+function applyTreeZoom(){
+    const treeEl = document.getElementById('familyTree');
+    const lbl = document.getElementById('zoomLevelText');
+    if(treeEl){
+        treeEl.style.zoom = currentTreeScale;
+        if(treeEl.style.zoom === undefined){
+            treeEl.style.transform = `scale(${currentTreeScale})`;
+            treeEl.style.transformOrigin = 'top center';
+        }
+    }
+    if(lbl) lbl.innerText = Math.round(currentTreeScale * 100) + '%';
+}
+function adjustTreeZoom(delta){
+    currentTreeScale = Math.max(0.5, Math.min(1.8, +(currentTreeScale + delta).toFixed(2)));
+    applyTreeZoom();
+}
+function resetTreeZoom(){
+    currentTreeScale = 1;
+    applyTreeZoom();
+}
+
+function openSideDrawer(){
+    document.getElementById('sideDrawerOverlay').style.display = 'block';
+    document.getElementById('sideDrawer').classList.add('open');
+}
+function closeSideDrawer(){
+    document.getElementById('sideDrawerOverlay').style.display = 'none';
+    document.getElementById('sideDrawer').classList.remove('open');
+}
+
+const origRenderDrawer = render;
+render = function(){
+    origRenderDrawer();
+    const listBox = document.getElementById('sideDrawerList');
+    const main = getMain();
+    if(!listBox || !main) return;
+    const list = members.filter(m => m.parentId === main.id);
+    const coupleLabel = (main.spouse && main.spouse.trim() !== '') ? `${main.name} & ${main.spouse}`.toUpperCase() : main.name.toUpperCase();
+    let h = `<button type="button" class="drawer-item ${page==='leluhur'?'act':''}" onclick="goPage('leluhur');closeSideDrawer()">A. LELUHUR ${coupleLabel}</button>`;
+    h += `<button type="button" class="drawer-item ${page==='inti'?'act':''}" onclick="goPage('inti');closeSideDrawer()">B. PUTRA PUTRI ${main.name.toUpperCase()}</button>`;
+    list.forEach((a, i) => {
+        h += `<button type="button" class="drawer-item ${page===a.id?'act':''}" onclick="goPage('${a.id}');closeSideDrawer()">${i+1}. BANI ${a.name}</button>`;
+    });
+    listBox.innerHTML = h;
+    applyTreeZoom();
+};
+['#btnOpenDrawer','#btnOpenZoom','#zoomControlPanel','#sideDrawerOverlay','#sideDrawer','#navDrawerBtn','#zoomToggleBtn','#navDropdownMenu','#zoomBarBox'].forEach(s=>document.querySelectorAll(s).forEach(e=>e.remove()));
+document.head.insertAdjacentHTML('beforeend',`<style>
+#pageNav{display:none!important}
+h1#appMainTitle{padding:0 54px!important}
+.fixed-corner{position:fixed!important;top:14px!important;z-index:999!important;width:44px!important;height:44px!important;border-radius:12px!important;background:rgba(13,42,32,.95)!important;border:1.5px solid #d4af37!important;color:#fde68a!important;display:flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 4px 15px rgba(0,0,0,.45)!important;padding:0!important;cursor:pointer}
+body.light-luxury .fixed-corner{background:rgba(255,255,255,.96)!important;color:#14532d!important}
+#navDropdownMenu{display:none;position:fixed;top:64px;left:14px;z-index:998;width:265px;max-height:75vh;overflow-y:auto;background:rgba(12,36,28,.97);border:1.5px solid #d4af37;border-radius:14px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+body.light-luxury #navDropdownMenu{background:#fff}
+.nd-btn{width:100%!important;text-align:left!important;background:rgba(255,255,255,.07)!important;color:#ecfdf5!important;border:1px solid rgba(212,175,55,.28)!important;padding:9px 12px!important;border-radius:9px!important;margin-bottom:6px!important;font-size:12px!important;display:block!important}
+body.light-luxury .nd-btn{background:#f8fafc!important;color:#14532d!important;border-color:#cbd5e1!important}
+.nd-btn.act{background:linear-gradient(135deg,#5eead4,#2dd4bf)!important;color:#06281e!important;font-weight:800!important}
+body.light-luxury .nd-btn.act{background:linear-gradient(135deg,#15803d,#0f5132)!important;color:#fef08a!important}
+#zoomBarBox{display:none;position:fixed;top:64px;right:14px;z-index:998;background:rgba(12,36,28,.97);border:1.5px solid #d4af37;border-radius:12px;padding:8px 10px;box-shadow:0 10px 25px rgba(0,0,0,.5);align-items:center;gap:6px}
+body.light-luxury #zoomBarBox{background:#fff}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`
+<button type="button" id="navDrawerBtn" class="fixed-corner" style="left:14px" onclick="const m=document.getElementById('navDropdownMenu');m.style.display=m.style.display==='block'?'none':'block'" title="Menu Halaman"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+<button type="button" id="zoomToggleBtn" class="fixed-corner" style="right:14px" onclick="const z=document.getElementById('zoomBarBox');z.style.display=z.style.display==='flex'?'none':'flex'" title="Perbesar / Perkecil"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+<div id="navDropdownMenu"></div>
+<div id="zoomBarBox"><button type="button" class="b-warn" style="padding:5px 10px" onclick="setPageZoom(-0.1)">➖</button><span id="zoomPct" style="font-size:12px;font-weight:800;min-width:40px;text-align:center">100%</span><button type="button" style="padding:5px 10px" onclick="setPageZoom(0.1)">➕</button><button type="button" class="b-blue" style="padding:5px 8px;font-size:11px" onclick="setPageZoom(0)">Reset</button></div>`);
+let pgScale=1;
+function setPageZoom(d){pgScale=d===0?1:Math.max(0.5,Math.min(1.8,+(pgScale+d).toFixed(2)));const b=document.querySelector('.box');if(b)b.style.zoom=pgScale;document.getElementById('zoomPct').innerText=Math.round(pgScale*100)+'%';}
+document.addEventListener('click',e=>{const m=document.getElementById('navDropdownMenu'),b=document.getElementById('navDrawerBtn');if(m&&m.style.display==='block'&&!m.contains(e.target)&&!b.contains(e.target))m.style.display='none';});
+const rMenuHook=render;
+render=function(){rMenuHook();const box=document.getElementById('navDropdownMenu'),m=getMain();if(!box||!m)return;const cp=(m.spouse&&m.spouse.trim())?`${m.name} & ${m.spouse}`.toUpperCase():m.name.toUpperCase();let h=`<button type="button" class="nd-btn ${page==='leluhur'?'act':''}" onclick="goPage('leluhur');document.getElementById('navDropdownMenu').style.display='none'">A. LELUHUR ${cp}</button><button type="button" class="nd-btn ${page==='inti'?'act':''}" onclick="goPage('inti');document.getElementById('navDropdownMenu').style.display='none'">B. PUTRA PUTRI ${m.name.toUpperCase()}</button>`;members.filter(x=>x.parentId===m.id).forEach((a,i)=>{h+=`<button type="button" class="nd-btn ${page===a.id?'act':''}" onclick="goPage('${a.id}');document.getElementById('navDropdownMenu').style.display='none'">${i+1}. BANI ${a.name}</button>`;});box.innerHTML=h;};
+// Menambahkan Animasi Cahaya Emas Memutari Kotak Menu Garis 3 & Kotak Kaca Pembesar
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .fixed-corner {
+        overflow: hidden !important;
+        border: none !important;
+        box-shadow: 0 4px 16px rgba(212, 175, 55, 0.35) !important;
+    }
+    .fixed-corner::before {
+        content: '' !important;
+        position: absolute !important;
+        inset: -16px !important;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%) !important;
+        animation: spinHalo 3.2s linear infinite !important;
+        z-index: 0 !important;
+        pointer-events: none !important;
+    }
+    .fixed-corner::after {
+        content: '' !important;
+        position: absolute !important;
+        inset: 2.5px !important;
+        border-radius: 9.5px !important;
+        background: rgba(13, 42, 32, 0.96) !important;
+        z-index: 1 !important;
+        pointer-events: none !important;
+    }
+    body.light-luxury .fixed-corner::after {
+        background: rgba(255, 255, 255, 0.97) !important;
+    }
+    .fixed-corner svg {
+        position: relative !important;
+        z-index: 2 !important;
+    }
+</style>`);
+// Mengunci Posisi Pasangan (Suami ❤️ Istri) Selalu Sejajar Berdampingan di Semua Halaman Bani & Saat Di-Zoom di HP
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .cg, .bani-unit-box .cg, .tree .cg {
+        display: inline-flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 4px !important;
+        width: auto !important;
+        max-width: 100% !important;
+    }
+    @media screen and (max-width: 820px) {
+        .bani-grid-all {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 12px 6px !important;
+            padding: 12px 4px !important;
+            width: 100% !important;
+        }
+        .bani-unit-box {
+            padding: 6px 3px !important;
+            overflow: hidden !important;
+        }
+        .bani-unit-box .cg {
+            padding: 3px 3px !important;
+            gap: 2px !important;
+        }
+        .bani-unit-box .card, .bani-unit-box .scard {
+            min-width: 0 !important;
+            width: 64px !important;
+            max-width: 68px !important;
+            padding: 4px 2px !important;
+        }
+        .bani-unit-box .card img, .bani-unit-box .scard img {
+            width: 30px !important;
+            height: 30px !important;
+        }
+        .bani-unit-box .nm {
+            font-size: 9px !important;
+            line-height: 1.15 !important;
+        }
+    }
+</style>`);
+// Memperbaiki Kontras Warna Teks & Kotak Pilihan (Istri/Suami, Hidup/Wafat, Pekerjaan/Pelajar) pada Mode Emerald Gold
+document.head.insertAdjacentHTML('beforeend', `<style>
+    body:not(.light-luxury) #addModal .fg,
+    body:not(.light-luxury) #settingsModal .fg {
+        color: #f8fafc !important;
+    }
+    body:not(.light-luxury) #addModal label,
+    body:not(.light-luxury) #settingsModal label {
+        color: #fde68a !important;
+    }
+    /* Kotak Status Anggota, Status Pasangan, & Tambah Anak di Mode Emerald Gold */
+    body:not(.light-luxury) #addModal .fg[style*="background:#f1f5f9"],
+    body:not(.light-luxury) #addModal .fg[style*="background:#fff8e1"],
+    body:not(.light-luxury) #addModal .cbox {
+        background: rgba(10, 32, 24, 0.92) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.5) !important;
+        color: #f8fafc !important;
+    }
+    body:not(.light-luxury) #addModal input[type="radio"] + *,
+    body:not(.light-luxury) #addModal label:has(input[type="radio"]) {
+        color: #5eead4 !important;
+    }
+    body:not(.light-luxury) #addModal #modalTitle,
+    body:not(.light-luxury) #settingsModal h3 {
+        color: #fde68a !important;
+    }
+</style>`);
+// Konfirmasi "Simpan hasil editan? Ya / Tidak" hanya jika ada data yang diubah saat klik di luar kotak Edit
+let isEditFormDirty = false;
+
+const addModalBox = document.getElementById('addModal');
+if(addModalBox){
+    addModalBox.addEventListener('input', () => { isEditFormDirty = true; });
+    addModalBox.addEventListener('change', () => { isEditFormDirty = true; });
+}
+
+const origOpenAddDirty = openAddModal;
+openAddModal = function(){
+    origOpenAddDirty();
+    isEditFormDirty = false;
+};
+
+const origOpenEditDirty = openEditModal;
+openEditModal = function(id){
+    origOpenEditDirty(id);
+    isEditFormDirty = false;
+};
+
+const origApplyCropDirty = applyCrop;
+applyCrop = function(){
+    origApplyCropDirty();
+    isEditFormDirty = true;
+};
+
+const origCloseModalDirty = closeModal;
+closeModal = function(id){
+    if(id === 'addModal' && isEditFormDirty){
+        const wantSave = confirm('Ada perubahan data yang belum disimpan.\nSimpan hasil editan sekarang?\n\n• OK = Ya, Simpan\n• Cancel = Tidak, Keluar tanpa menyimpan');
+        if(wantSave){
+            isEditFormDirty = false;
+            document.getElementById('addForm').requestSubmit();
+            return;
+        }
+        isEditFormDirty = false;
+    }
+    origCloseModalDirty(id);
+};
+
+if(addModalBox){
+    addModalBox.addEventListener('click', function(e){
+        if(e.target === addModalBox){
+            e.stopImmediatePropagation();
+            closeModal('addModal');
+        }
+    }, true);
+}
+// Fitur Ganti Foto Langsung di Pojok Kanan Bawah Frame Foto Penuh (Khusus Mode Admin)
+let currentFullViewMemberId = null;
+let currentFullViewIsSpouse = false;
+let quickReplaceTargetId = null;
+let quickReplaceIsSpouse = false;
+
+(function upgradePhotoViewerModal(){
+    const fullImg = document.getElementById('fullViewImg');
+    if(fullImg && !document.getElementById('fullViewFrameWrap')){
+        const wrap = document.createElement('div');
+        wrap.id = 'fullViewFrameWrap';
+        wrap.style.cssText = 'position:relative;display:inline-block;max-width:100%;line-height:0;';
+        fullImg.parentNode.insertBefore(wrap, fullImg);
+        wrap.appendChild(fullImg);
+        wrap.insertAdjacentHTML('beforeend', `
+            <button type="button" id="btnQuickChangeFullPhoto" onclick="event.stopPropagation();triggerQuickFullPhotoChange()" title="Ganti & Potong Foto" style="display:none;position:absolute;bottom:14px;right:14px;z-index:210;background:rgba(13,42,32,0.92);color:#fde68a;border:1.5px solid #d4af37;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);align-items:center;gap:6px">
+                📷 Ganti Foto
+            </button>
+        `);
+    }
+})();
+
+const origShowDetFull = showDet;
+showDet = function(id){
+    origShowDet(id);
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+    const pI = document.getElementById('detPhoto');
+    const sI = document.getElementById('detSpousePhoto');
+    if(pI){
+        pI.onclick = () => {
+            currentFullViewMemberId = id;
+            currentFullViewIsSpouse = false;
+            viewFullPhoto(m.photo || defaultPhoto, m.name);
+        };
+    }
+    if(sI){
+        sI.onclick = () => {
+            currentFullViewMemberId = id;
+            currentFullViewIsSpouse = true;
+            viewFullPhoto(m.spousePhoto || defaultPhoto, 'Pasangan: ' + m.spouse);
+        };
+    }
+};
+
+const origViewFullPhoto = viewFullPhoto;
+viewFullPhoto = function(src, cap){
+    origViewFullPhoto(src, cap);
+    const btn = document.getElementById('btnQuickChangeFullPhoto');
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(btn){
+        btn.style.display = (adminActive && currentFullViewMemberId) ? 'inline-flex' : 'none';
+    }
+    if(cap && cap.startsWith('Bagan Silsilah') || (cap && cap.startsWith('Leluhur'))){
+        currentFullViewMemberId = null;
+        if(btn) btn.style.display = 'none';
+    }
+};
+
+function triggerQuickFullPhotoChange(){
+    if(!currentFullViewMemberId) return;
+    quickReplaceTargetId = currentFullViewMemberId;
+    quickReplaceIsSpouse = currentFullViewIsSpouse;
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = e => startCrop(e, quickReplaceIsSpouse ? 'spouse' : 'main');
+    inp.click();
+}
+
+const origApplyCropQuick = applyCrop;
+applyCrop = function(){
+    origApplyCropQuick();
+    if(quickReplaceTargetId){
+        const idx = members.findIndex(x => x.id === quickReplaceTargetId);
+        if(idx !== -1){
+            const newUrl = quickReplaceIsSpouse ? croppedSpouse : croppedMain;
+            if(newUrl){
+                if(quickReplaceIsSpouse) members[idx].spousePhoto = newUrl;
+                else members[idx].photo = newUrl;
+                saveAll();
+                render();
+                const fullImg = document.getElementById('fullViewImg');
+                if(fullImg) fullImg.src = newUrl;
+                const detImg = document.getElementById(quickReplaceIsSpouse ? 'detSpousePhoto' : 'detPhoto');
+                if(detImg) detImg.src = newUrl;
+            }
+        }
+        croppedMain = '';
+        croppedSpouse = '';
+        quickReplaceTargetId = null;
+        isEditFormDirty = false;
+    }
+};
+// Popup Konfirmasi Simpan Perubahan Mewah di Tengah Layar + Animasi Cahaya Berputar & Bebas Popup saat Klik Simpan
+document.head.insertAdjacentHTML('beforeend', `<style>
+    #customSaveConfirmModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(5px);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .glow-confirm-outer {
+        position: relative;
+        width: 100%;
+        max-width: 360px;
+        border-radius: 20px;
+        padding: 3px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        animation: cardEntrance 0.28s ease;
+    }
+    .glow-confirm-outer::before {
+        content: '';
+        position: absolute;
+        inset: -50%;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%);
+        animation: spinHalo 3.2s linear infinite;
+        z-index: 0;
+    }
+    .glow-confirm-inner {
+        position: relative;
+        z-index: 1;
+        background: linear-gradient(180deg, #13382b 0%, #0a1f18 100%);
+        border-radius: 17px;
+        padding: 24px 20px;
+        text-align: center;
+        color: #ecfdf5;
+    }
+    body.light-luxury .glow-confirm-inner {
+        background: linear-gradient(180deg, #ffffff 0%, #f3f9f5 100%);
+        color: #14532d;
+    }
+</style>`);
+
+if(!document.getElementById('customSaveConfirmModal')){
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="customSaveConfirmModal">
+            <div class="glow-confirm-outer">
+                <div class="glow-confirm-inner">
+                    <div style="font-size:32px;margin-bottom:8px">💾</div>
+                    <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:#fde68a" id="confirmTitleCustom">Simpan Hasil Editan?</h3>
+                    <p style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.9">Ada perubahan data yang belum disimpan. Apakah Anda ingin menyimpannya sebelum keluar?</p>
+                    <div style="display:flex;gap:10px;justify-content:center">
+                        <button type="button" id="btnConfirmNo" class="b-dang" style="flex:1;padding:10px;border-radius:10px">❌ Tidak</button>
+                        <button type="button" id="btnConfirmYes" style="flex:1;padding:10px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#15803d);border:1px solid #d4af37">✅ Ya, Simpan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+// Reset penanda perubahan tepat saat form disubmit lewat tombol "Simpan Perubahan"
+const addFormEl = document.getElementById('addForm');
+if(addFormEl){
+    addFormEl.addEventListener('submit', function(){
+        isEditFormDirty = false;
+    }, true);
+}
+
+closeModal = function(id){
+    if(id === 'addModal' && isEditFormDirty){
+        const cm = document.getElementById('customSaveConfirmModal');
+        const titleEl = document.getElementById('confirmTitleCustom');
+        if(titleEl) titleEl.style.color = document.body.classList.contains('light-luxury') ? '#14532d' : '#fde68a';
+        cm.style.display = 'flex';
+        document.getElementById('btnConfirmYes').onclick = () => {
+            cm.style.display = 'none';
+            isEditFormDirty = false;
+            document.getElementById('addForm').requestSubmit();
+        };
+        document.getElementById('btnConfirmNo').onclick = () => {
+            cm.style.display = 'none';
+            isEditFormDirty = false;
+            origCloseModalDirty('addModal');
+        };
+        return;
+    }
+    origCloseModalDirty(id);
+};
+// Menutup daftar hasil pencarian otomatis saat mengklik area di luar kotak pencarian
+document.addEventListener('click', function(e){
+    const searchInp = document.getElementById('searchBoxInput');
+    const searchDrop = document.getElementById('searchResultsDrop');
+    if(searchInp && searchDrop && searchDrop.style.display === 'block'){
+        if(!searchInp.contains(e.target) && !searchDrop.contains(e.target)){
+            searchDrop.style.display = 'none';
+        }
+    }
+});
+
+render();
+</script>
+</body>
+</html>
