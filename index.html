@@ -2,7 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<title>Aplikasi Nasab Keluarga</title>
+<title>SILSILAH BANI H. MUBASYIR</title>
+<meta property="og:title" content="SILSILAH BANI H. MUBASYIR">
+<meta property="og:description" content="Pohon Silsilah & Nasab Keluarga Besar Bani H. Mubasyir & Hj. Musringatun">
+
 <style>
 body{font-family:'Segoe UI',sans-serif;background:#f4f7f6;color:#2c3e50;margin:0;padding:20px}
 h1{text-align:center;color:#2e7d32;margin-bottom:5px}
@@ -3068,6 +3071,909 @@ document.head.insertAdjacentHTML('beforeend', `<style>
         }
     }
 </style>`);
+// Memperbaiki Kontras Warna Teks & Kotak Pilihan (Istri/Suami, Hidup/Wafat, Pekerjaan/Pelajar) pada Mode Emerald Gold
+document.head.insertAdjacentHTML('beforeend', `<style>
+    body:not(.light-luxury) #addModal .fg,
+    body:not(.light-luxury) #settingsModal .fg {
+        color: #f8fafc !important;
+    }
+    body:not(.light-luxury) #addModal label,
+    body:not(.light-luxury) #settingsModal label {
+        color: #fde68a !important;
+    }
+    /* Kotak Status Anggota, Status Pasangan, & Tambah Anak di Mode Emerald Gold */
+    body:not(.light-luxury) #addModal .fg[style*="background:#f1f5f9"],
+    body:not(.light-luxury) #addModal .fg[style*="background:#fff8e1"],
+    body:not(.light-luxury) #addModal .cbox {
+        background: rgba(10, 32, 24, 0.92) !important;
+        border: 1.5px solid rgba(212, 175, 55, 0.5) !important;
+        color: #f8fafc !important;
+    }
+    body:not(.light-luxury) #addModal input[type="radio"] + *,
+    body:not(.light-luxury) #addModal label:has(input[type="radio"]) {
+        color: #5eead4 !important;
+    }
+    body:not(.light-luxury) #addModal #modalTitle,
+    body:not(.light-luxury) #settingsModal h3 {
+        color: #fde68a !important;
+    }
+</style>`);
+// Konfirmasi "Simpan hasil editan? Ya / Tidak" hanya jika ada data yang diubah saat klik di luar kotak Edit
+let isEditFormDirty = false;
+
+const addModalBox = document.getElementById('addModal');
+if(addModalBox){
+    addModalBox.addEventListener('input', () => { isEditFormDirty = true; });
+    addModalBox.addEventListener('change', () => { isEditFormDirty = true; });
+}
+
+const origOpenAddDirty = openAddModal;
+openAddModal = function(){
+    origOpenAddDirty();
+    isEditFormDirty = false;
+};
+
+const origOpenEditDirty = openEditModal;
+openEditModal = function(id){
+    origOpenEditDirty(id);
+    isEditFormDirty = false;
+};
+
+const origApplyCropDirty = applyCrop;
+applyCrop = function(){
+    origApplyCropDirty();
+    isEditFormDirty = true;
+};
+
+const origCloseModalDirty = closeModal;
+closeModal = function(id){
+    if(id === 'addModal' && isEditFormDirty){
+        const wantSave = confirm('Ada perubahan data yang belum disimpan.\nSimpan hasil editan sekarang?\n\n• OK = Ya, Simpan\n• Cancel = Tidak, Keluar tanpa menyimpan');
+        if(wantSave){
+            isEditFormDirty = false;
+            document.getElementById('addForm').requestSubmit();
+            return;
+        }
+        isEditFormDirty = false;
+    }
+    origCloseModalDirty(id);
+};
+
+if(addModalBox){
+    addModalBox.addEventListener('click', function(e){
+        if(e.target === addModalBox){
+            e.stopImmediatePropagation();
+            closeModal('addModal');
+        }
+    }, true);
+}
+// Fitur Ganti Foto Langsung di Pojok Kanan Bawah Frame Foto Penuh (Khusus Mode Admin)
+let currentFullViewMemberId = null;
+let currentFullViewIsSpouse = false;
+let quickReplaceTargetId = null;
+let quickReplaceIsSpouse = false;
+
+(function upgradePhotoViewerModal(){
+    const fullImg = document.getElementById('fullViewImg');
+    if(fullImg && !document.getElementById('fullViewFrameWrap')){
+        const wrap = document.createElement('div');
+        wrap.id = 'fullViewFrameWrap';
+        wrap.style.cssText = 'position:relative;display:inline-block;max-width:100%;line-height:0;';
+        fullImg.parentNode.insertBefore(wrap, fullImg);
+        wrap.appendChild(fullImg);
+        wrap.insertAdjacentHTML('beforeend', `
+            <button type="button" id="btnQuickChangeFullPhoto" onclick="event.stopPropagation();triggerQuickFullPhotoChange()" title="Ganti & Potong Foto" style="display:none;position:absolute;bottom:14px;right:14px;z-index:210;background:rgba(13,42,32,0.92);color:#fde68a;border:1.5px solid #d4af37;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.6);align-items:center;gap:6px">
+                📷 Ganti Foto
+            </button>
+        `);
+    }
+})();
+
+const origShowDetFull = showDet;
+showDet = function(id){
+    origShowDet(id);
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+    const pI = document.getElementById('detPhoto');
+    const sI = document.getElementById('detSpousePhoto');
+    if(pI){
+        pI.onclick = () => {
+            currentFullViewMemberId = id;
+            currentFullViewIsSpouse = false;
+            viewFullPhoto(m.photo || defaultPhoto, m.name);
+        };
+    }
+    if(sI){
+        sI.onclick = () => {
+            currentFullViewMemberId = id;
+            currentFullViewIsSpouse = true;
+            viewFullPhoto(m.spousePhoto || defaultPhoto, 'Pasangan: ' + m.spouse);
+        };
+    }
+};
+
+const origViewFullPhoto = viewFullPhoto;
+viewFullPhoto = function(src, cap){
+    origViewFullPhoto(src, cap);
+    const btn = document.getElementById('btnQuickChangeFullPhoto');
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(btn){
+        btn.style.display = (adminActive && currentFullViewMemberId) ? 'inline-flex' : 'none';
+    }
+    if(cap && cap.startsWith('Bagan Silsilah') || (cap && cap.startsWith('Leluhur'))){
+        currentFullViewMemberId = null;
+        if(btn) btn.style.display = 'none';
+    }
+};
+
+function triggerQuickFullPhotoChange(){
+    if(!currentFullViewMemberId) return;
+    quickReplaceTargetId = currentFullViewMemberId;
+    quickReplaceIsSpouse = currentFullViewIsSpouse;
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = e => startCrop(e, quickReplaceIsSpouse ? 'spouse' : 'main');
+    inp.click();
+}
+
+const origApplyCropQuick = applyCrop;
+applyCrop = function(){
+    origApplyCropQuick();
+    if(quickReplaceTargetId){
+        const idx = members.findIndex(x => x.id === quickReplaceTargetId);
+        if(idx !== -1){
+            const newUrl = quickReplaceIsSpouse ? croppedSpouse : croppedMain;
+            if(newUrl){
+                if(quickReplaceIsSpouse) members[idx].spousePhoto = newUrl;
+                else members[idx].photo = newUrl;
+                saveAll();
+                render();
+                const fullImg = document.getElementById('fullViewImg');
+                if(fullImg) fullImg.src = newUrl;
+                const detImg = document.getElementById(quickReplaceIsSpouse ? 'detSpousePhoto' : 'detPhoto');
+                if(detImg) detImg.src = newUrl;
+            }
+        }
+        croppedMain = '';
+        croppedSpouse = '';
+        quickReplaceTargetId = null;
+        isEditFormDirty = false;
+    }
+};
+// Popup Konfirmasi Simpan Perubahan Mewah di Tengah Layar + Animasi Cahaya Berputar & Bebas Popup saat Klik Simpan
+document.head.insertAdjacentHTML('beforeend', `<style>
+    #customSaveConfirmModal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(5px);
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .glow-confirm-outer {
+        position: relative;
+        width: 100%;
+        max-width: 360px;
+        border-radius: 20px;
+        padding: 3px;
+        overflow: hidden;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+        animation: cardEntrance 0.28s ease;
+    }
+    .glow-confirm-outer::before {
+        content: '';
+        position: absolute;
+        inset: -50%;
+        background: conic-gradient(from 0deg, transparent 15%, #d4af37 45%, #fef08a 55%, #d4af37 65%, transparent 85%);
+        animation: spinHalo 3.2s linear infinite;
+        z-index: 0;
+    }
+    .glow-confirm-inner {
+        position: relative;
+        z-index: 1;
+        background: linear-gradient(180deg, #13382b 0%, #0a1f18 100%);
+        border-radius: 17px;
+        padding: 24px 20px;
+        text-align: center;
+        color: #ecfdf5;
+    }
+    body.light-luxury .glow-confirm-inner {
+        background: linear-gradient(180deg, #ffffff 0%, #f3f9f5 100%);
+        color: #14532d;
+    }
+</style>`);
+
+if(!document.getElementById('customSaveConfirmModal')){
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="customSaveConfirmModal">
+            <div class="glow-confirm-outer">
+                <div class="glow-confirm-inner">
+                    <div style="font-size:32px;margin-bottom:8px">💾</div>
+                    <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:#fde68a" id="confirmTitleCustom">Simpan Hasil Editan?</h3>
+                    <p style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.9">Ada perubahan data yang belum disimpan. Apakah Anda ingin menyimpannya sebelum keluar?</p>
+                    <div style="display:flex;gap:10px;justify-content:center">
+                        <button type="button" id="btnConfirmNo" class="b-dang" style="flex:1;padding:10px;border-radius:10px">❌ Tidak</button>
+                        <button type="button" id="btnConfirmYes" style="flex:1;padding:10px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#15803d);border:1px solid #d4af37">✅ Ya, Simpan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+// Reset penanda perubahan tepat saat form disubmit lewat tombol "Simpan Perubahan"
+const addFormEl = document.getElementById('addForm');
+if(addFormEl){
+    addFormEl.addEventListener('submit', function(){
+        isEditFormDirty = false;
+    }, true);
+}
+
+closeModal = function(id){
+    if(id === 'addModal' && isEditFormDirty){
+        const cm = document.getElementById('customSaveConfirmModal');
+        const titleEl = document.getElementById('confirmTitleCustom');
+        if(titleEl) titleEl.style.color = document.body.classList.contains('light-luxury') ? '#14532d' : '#fde68a';
+        cm.style.display = 'flex';
+        document.getElementById('btnConfirmYes').onclick = () => {
+            cm.style.display = 'none';
+            isEditFormDirty = false;
+            document.getElementById('addForm').requestSubmit();
+        };
+        document.getElementById('btnConfirmNo').onclick = () => {
+            cm.style.display = 'none';
+            isEditFormDirty = false;
+            origCloseModalDirty('addModal');
+        };
+        return;
+    }
+    origCloseModalDirty(id);
+};
+// Menutup daftar hasil pencarian otomatis saat mengklik area di luar kotak pencarian
+document.addEventListener('click', function(e){
+    const searchInp = document.getElementById('searchBoxInput');
+    const searchDrop = document.getElementById('searchResultsDrop');
+    if(searchInp && searchDrop && searchDrop.style.display === 'block'){
+        if(!searchInp.contains(e.target) && !searchDrop.contains(e.target)){
+            searchDrop.style.display = 'none';
+        }
+    }
+});
+// Memperbaiki Tampilan Detail: Menampilkan HP & Pekerjaan/Pelajar untuk Profil Utama maupun Pasangan
+const finalDetailHook = showDet;
+showDet = function(id){
+    finalDetailHook(id);
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+
+    const detPhoneEl = document.getElementById('detPhone');
+    if(detPhoneEl){
+        const phoneRow = detPhoneEl.parentElement;
+        const jobRow = document.getElementById('detJob')?.parentElement;
+        const spJobRow = document.getElementById('detSpouseJobRow');
+        if(jobRow) jobRow.remove();
+        if(spJobRow) spJobRow.remove();
+        document.querySelectorAll('.extra-det-row').forEach(el => el.remove());
+
+        const fmtWA = (num) => {
+            if(!num || !num.trim()) return '-';
+            let w = num.replace(/[^0-9]/g, '');
+            if(w.startsWith('0')) w = '62' + w.slice(1);
+            return `<a href="https://wa.me{w}" target="_blank" style="color:#5eead4;font-weight:700">${num} (Chat WA)</a>`;
+        };
+
+        const hasSpouse = m.spouse && m.spouse.trim() !== '';
+        const actLbl = m.actType === 'Pelajar' ? '🎓 Pelajar' : '💼 Pekerjaan';
+        const jobVal = (m.job || m.pekerjaan || '').trim() || '-';
+
+        let rowsHTML = `<strong>📱 HP (${m.name}):</strong> ${fmtWA(m.phone)}`;
+        if(hasSpouse){
+            rowsHTML += `</p><p class="extra-det-row"><strong>📱 HP Pasangan (${m.spouse.split(',')[0]}):</strong> ${fmtWA(m.spousePhone)}`;
+        }
+        rowsHTML += `</p><p class="extra-det-row"><strong>${actLbl} (${m.name}):</strong> <span id="detJob">${jobVal}</span>`;
+        if(hasSpouse){
+            const spActLbl = m.spActType === 'Pelajar' ? '🎓 Pelajar Pasangan' : '💼 Pekerjaan Pasangan';
+            const spJobVal = (m.spouseJob || '').trim() || '-';
+            rowsHTML += `</p><p id="detSpouseJobRow" class="extra-det-row"><strong>${spActLbl} (${m.spouse.split(',')[0]}):</strong> <span id="detSpouseJob">${spJobVal}</span>`;
+        }
+        phoneRow.innerHTML = rowsHTML;
+    }
+};
+// Memperbaiki Klik Profil Berulang (Tidak Macet Saat Pindah Antar Profil) + HP & Pekerjaan Utama/Pasangan
+showDet = function(id){
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+    const main = getMain(), par = members.find(x => x.id === m.parentId);
+
+    const pI = document.getElementById('detPhoto');
+    if(pI){
+        pI.src = m.photo || defaultPhoto;
+        pI.onclick = () => { currentFullViewMemberId = id; currentFullViewIsSpouse = false; viewFullPhoto(m.photo || defaultPhoto, m.name); };
+    }
+    const sB = document.getElementById('detSpouseBox'), sI = document.getElementById('detSpousePhoto');
+    if(sB && sI){
+        if(m.spouse && m.spouse.trim() !== ''){
+            sB.style.display = 'block';
+            sI.src = m.spousePhoto || defaultPhoto;
+            sI.onclick = () => { currentFullViewMemberId = id; currentFullViewIsSpouse = true; viewFullPhoto(m.spousePhoto || defaultPhoto, 'Pasangan: ' + m.spouse); };
+        }else sB.style.display = 'none';
+    }
+
+    document.getElementById('detName').innerText = m.name;
+    document.getElementById('detParent').innerText = par ? `Putra/Putri dari: ${par.name}` : 'Tokoh Utama';
+    document.getElementById('detSpouse').innerText = m.spouse || '-';
+    document.getElementById('detDob').innerText = m.dob || '-';
+    document.getElementById('detAddress').innerText = m.address || '-';
+
+    const fmtWA = (num) => {
+        if(!num || !num.trim()) return '-';
+        let w = num.replace(/[^0-9]/g, '');
+        if(w.startsWith('0')) w = '62' + w.slice(1);
+        return `<a href="https://wa.me{w}" target="_blank" style="color:#5eead4;font-weight:700">${num} (Chat WA)</a>`;
+    };
+
+    const infoBox = document.getElementById('detAddress')?.closest('div');
+    if(infoBox){
+        const hasSp = m.spouse && m.spouse.trim() !== '';
+        const spName = hasSp ? m.spouse.split(',')[0].trim() : '';
+        const actLbl = m.actType === 'Pelajar' ? '🎓 Pelajar' : '💼 Pekerjaan';
+        const jobVal = (m.job || m.pekerjaan || '').trim() || '-';
+        const spActLbl = m.spActType === 'Pelajar' ? '🎓 Pelajar Pasangan' : '💼 Pekerjaan Pasangan';
+        const spJobVal = (m.spouseJob || '').trim() || '-';
+
+        infoBox.innerHTML = `
+            <p><strong>💑 Pasangan:</strong> <span id="detSpouse">${m.spouse || '-'}</span></p>
+            <p><strong>📅 Tgl Lahir:</strong> <span id="detDob">${m.dob || '-'}</span></p>
+            <p><strong>📱 HP (${m.name}):</strong> ${fmtWA(m.phone)}</p>
+            ${hasSp ? `<p><strong>📱 HP Pasangan (${spName}):</strong> ${fmtWA(m.spousePhone)}</p>` : ''}
+            <p><strong>${actLbl} (${m.name}):</strong> <span id="detJob">${jobVal}</span></p>
+            ${hasSp ? `<p><strong>${spActLbl} (${spName}):</strong> <span id="detSpouseJob">${spJobVal}</span></p>` : ''}
+            <p><strong>🏠 Alamat:</strong> <span id="detAddress">${m.address || '-'}</span></p>
+        `;
+    }
+
+    const bB = document.getElementById('btnOpenBaniPage');
+    if(bB){
+        if(main && m.parentId === main.id){
+            bB.style.display = 'inline-block';
+            bB.innerText = `📂 Buka Halaman Bani ${m.name}`;
+            bB.onclick = () => { closeModal('detailModal'); goPage(m.id); };
+        }else bB.style.display = 'none';
+    }
+
+    const adminActive = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    const bE = document.getElementById('btnEditMember'), bD = document.getElementById('btnDeleteMember');
+    if(bE){ bE.style.display = adminActive ? 'inline-block' : 'none'; bE.onclick = () => { closeModal('detailModal'); openEditModal(id); }; }
+    if(bD){ bD.style.display = adminActive ? 'inline-block' : 'none'; bD.onclick = () => { deleteMember(id); }; }
+
+    document.getElementById('detailModal').style.display = 'flex';
+};
+// Membuka jendela popup detail profil secara otomatis saat hasil pencarian diklik
+function jumpToMember(memberId){
+    document.getElementById('searchResultsDrop').style.display = 'none';
+    document.getElementById('searchBoxInput').value = '';
+    const targetPage = findBaniPageForMember(memberId);
+    goPage(targetPage);
+    setTimeout(() => {
+        const el = document.querySelector(`[onclick*="showDet('${memberId}')"]`);
+        if(el){
+            const card = el.closest('.bani-unit-box') || el;
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.add('highlight-found');
+            setTimeout(() => card.classList.remove('highlight-found'), 3000);
+        }
+        showDet(memberId);
+    }, 150);
+}
+// Fitur Warna Abu-Abu Tenang untuk Pasangan Berstatus Cerai (Tanpa Tulisan Tambahan)
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .is-divorced-spouse {
+        background: linear-gradient(180deg, #475569 0%, #334155 100%) !important;
+        border-color: #94a3b8 !important;
+        opacity: 0.78 !important;
+        box-shadow: none !important;
+    }
+    .is-divorced-spouse .nm,
+    .is-divorced-spouse span {
+        color: #e2e8f0 !important;
+    }
+    .is-divorced-spouse img {
+        filter: grayscale(60%) !important;
+        border-color: #94a3b8 !important;
+    }
+    body.light-luxury .is-divorced-spouse {
+        background: linear-gradient(180deg, #e2e8f0 0%, #cbd5e1 100%) !important;
+        border-color: #94a3b8 !important;
+    }
+    body.light-luxury .is-divorced-spouse .nm,
+    body.light-luxury .is-divorced-spouse span {
+        color: #475569 !important;
+    }
+</style>`);
+
+// Menambahkan pilihan Cerai (Abu-abu) di dalam form Edit
+(function addDivorceOptionToForm(){
+    const spDecInp = document.getElementById('spLifeDeceased');
+    if(spDecInp && !document.getElementById('spLifeDivorced')){
+        spDecInp.parentElement.parentElement.insertAdjacentHTML('beforeend', `
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;margin:0;color:#94a3b8">
+                <input type="radio" name="spLifeStatus" id="spLifeDivorced" value="Cerai" style="width:auto"> 🔘 Cerai (Abu-abu)
+            </label>
+        `);
+    }
+})();
+
+const origEditDivorce = openEditModal;
+openEditModal = function(id){
+    origEditDivorce(id);
+    const m = members.find(x => x.id === id);
+    if(m && m.spLifeStatus === 'Cerai' && document.getElementById('spLifeDivorced')){
+        document.getElementById('spLifeDivorced').checked = true;
+    }
+};
+
+const origSaveDivorce = saveMember;
+saveMember = function(e){
+    const isDivChecked = document.getElementById('spLifeDivorced')?.checked;
+    const idVal = document.getElementById('inpId').value;
+    origSaveDivorce(e);
+    if(isDivChecked){
+        const target = idVal ? members.find(x => x.id === idVal) : members[members.length - 1];
+        if(target){ target.spLifeStatus = 'Cerai'; saveAll(); render(); }
+    }
+};
+
+// Memperbarui tampilan kartu pasangan agar warna abu-abu diterapkan pada pasangan ke-1 jika statusnya Cerai
+function nodeHTML(m,num=null){
+    const badge=num?`<div style="background:#2c3e50;color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;line-height:22px;margin:0 auto 6px">${num}</div>`:'';
+    const evMain=`onmouseenter="showHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const evSp=`onmouseenter="showSpouseHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const isDec = m.lifeStatus === 'Wafat';
+    const isSpDec = m.spLifeStatus === 'Wafat';
+    const isSpDiv = m.spLifeStatus === 'Cerai';
+    const mainDecTag = isDec ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+    const spDecTag = isSpDec ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+
+    if(m.spouse&&m.spouse.trim()!==''){
+        const spouses=m.spouse.split(',').map(s=>s.trim()).filter(Boolean);
+        const roleLbl=m.spouseRole||'Pasangan';
+        let spHTML=spouses.map((sp,idx)=>{
+            const applyDiv = (idx === 0 && isSpDiv) ? 'is-divorced-spouse' : '';
+            const applyDec = (idx === 0 && isSpDec) ? 'is-deceased' : '';
+            const showRibbon = (idx === 0) ? spDecTag : '';
+            return `<div class="scard ${applyDec} ${applyDiv}" style="padding:6px 10px;margin-bottom:3px" ${evSp}>${idx===0&&m.spousePhoto?`<img src="${m.spousePhoto}">`:''}<span class="nm">${sp}</span><span style="font-size:10px;color:#e65100;font-weight:700">${roleLbl}</span>${showRibbon}</div>`;
+        }).join('');
+        return `<div style="display:inline-block;text-align:center">${badge}<div class="cg"><div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div><span>❤️</span><div style="display:flex;flex-direction:column">${spHTML}</div></div></div>`;
+    }
+    return `<div style="display:inline-block;text-align:center">${badge}<div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div></div>`;
+}
+
+// Menambahkan opsi Klik Kanan "Tandai Cerai (Abu-abu)" pada kotak pasangan
+document.addEventListener('contextmenu', function(e){
+    const adminOk = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(!adminOk) return;
+    const cardEl = e.target.closest('.scard');
+    if(!cardEl) return;
+    const match = (cardEl.getAttribute('onclick') || '').match(/showDet\('([^']+)'\)/);
+    if(!match) return;
+    const m = members.find(x => x.id === match[1]);
+    if(!m) return;
+    setTimeout(() => {
+        const cm = document.getElementById('ctxMenuWafat');
+        if(cm){
+            let divBtn = document.getElementById('ctxDivorceAction');
+            if(!divBtn){
+                cm.insertAdjacentHTML('beforeend', `<button type="button" id="ctxDivorceAction" style="width:100%;background:transparent;color:#1e293b;text-align:left;padding:8px 12px;font-size:12.5px;border-radius:7px;border:none;cursor:pointer;font-weight:700;border-top:1px solid rgba(148,163,184,0.3);margin-top:3px"></button>`);
+                divBtn = document.getElementById('ctxDivorceAction');
+            }
+            const isDiv = m.spLifeStatus === 'Cerai';
+            divBtn.innerHTML = isDiv ? '✅ Hapus Warna Abu-abu' : '🔘 Tandai Cerai (Abu-abu)';
+            divBtn.onclick = () => {
+                m.spLifeStatus = isDiv ? 'Hidup' : 'Cerai';
+                saveAll(); render(); cm.style.display = 'none';
+            };
+        }
+    }, 10);
+}, true);
+// Simbol Dua Cincin Terpisah + Menu Klik Kanan 2 Opsi (Wafat & Cerai) + Pengecualian Hitungan Statistik Cerai
+const divorceRingsSVG = `<svg xmlns="http://w3.org" viewBox="0 0 28 16" style="width:18px;height:11px;display:block;margin:3px auto 0 auto"><circle cx="8" cy="8" r="5" fill="none" stroke="#94a3b8" stroke-width="2"/><circle cx="20" cy="8" r="5" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="14" y1="3" x2="14" y2="13" stroke="#cbd5e1" stroke-width="1.3" stroke-dasharray="2 2"/></svg>`;
+
+function countActiveSpousesOf(person){
+    if(!person || !person.spouse || person.spouse.trim() === '') return 0;
+    const list = person.spouse.split(',').filter(s => s.trim() !== '');
+    if(person.spLifeStatus === 'Cerai') return Math.max(0, list.length - 1);
+    return list.length;
+}
+
+function getBaniBreakdown(headId){
+    const head = members.find(m => m.id === headId);
+    if(!head) return null;
+
+    const headCount = 1 + countActiveSpousesOf(head);
+    const anakList = members.filter(m => m.parentId === headId);
+    const jmlAnak = anakList.length;
+
+    let jmlMantu = 0, jmlCucu = 0, jmlCucuMantu = 0, jmlCicit = 0;
+
+    anakList.forEach(anak => {
+        jmlMantu += countActiveSpousesOf(anak);
+        const cucuList = members.filter(m => m.parentId === anak.id);
+        jmlCucu += cucuList.length;
+
+        cucuList.forEach(cucu => {
+            jmlCucuMantu += countActiveSpousesOf(cucu);
+            const cicitList = members.filter(m => m.parentId === cucu.id);
+            jmlCicit += cicitList.length;
+            cicitList.forEach(cicit => {
+                jmlCucuMantu += countActiveSpousesOf(cicit);
+            });
+        });
+    });
+
+    const totalKeseluruhan = headCount + jmlAnak + jmlMantu + jmlCucu + jmlCucuMantu + jmlCicit;
+    return { jmlAnak, jmlMantu, jmlCucu, jmlCucuMantu, jmlCicit, totalKeseluruhan };
+}
+
+function getLifeStats(rootId, visited = new Set()){
+    if(!rootId || visited.has(rootId)) return { hidup: 0, wafat: 0, total: 0 };
+    visited.add(rootId);
+    const p = members.find(m => m.id === rootId);
+    if(!p) return { hidup: 0, wafat: 0, total: 0 };
+
+    let hidup = p.lifeStatus === 'Wafat' ? 0 : 1;
+    let wafat = p.lifeStatus === 'Wafat' ? 1 : 0;
+
+    if(p.spouse && p.spouse.trim() !== ''){
+        const spList = p.spouse.split(',').filter(s => s.trim() !== '');
+        if(p.spLifeStatus === 'Cerai'){
+            // Pasangan pertama berstatus cerai tidak dihitung; pasangan berikutnya tetap dihitung
+            if(spList.length > 1) hidup += (spList.length - 1);
+        }else if(p.spLifeStatus === 'Wafat'){
+            wafat += 1;
+            if(spList.length > 1) hidup += (spList.length - 1);
+        }else{
+            hidup += spList.length;
+        }
+    }
+
+    members.filter(m => m.parentId === rootId).forEach(c => {
+        const sub = getLifeStats(c.id, visited);
+        hidup += sub.hidup;
+        wafat += sub.wafat;
+    });
+
+    return { hidup, wafat, total: hidup + wafat };
+}
+
+function nodeHTML(m,num=null){
+    const badge=num?`<div style="background:#2c3e50;color:#fff;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;line-height:22px;margin:0 auto 6px">${num}</div>`:'';
+    const evMain=`onmouseenter="showHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const evSp=`onmouseenter="showSpouseHover(event,'${m.id}')" onmousemove="moveHover(event)" onmouseleave="hideHover()" onclick="hideHover();showDet('${m.id}')"`;
+    const isDec = m.lifeStatus === 'Wafat';
+    const isSpDec = m.spLifeStatus === 'Wafat';
+    const isSpDiv = m.spLifeStatus === 'Cerai';
+    const mainDecTag = isDec ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+    const spDecTag = isSpDec ? `<span class="alm-tag">🎗️ Wafat</span>` : '';
+    const spDivTag = isSpDiv ? `<span class="divorce-ring-icon" title="Status: Cerai">${divorceRingsSVG}</span>` : '';
+
+    if(m.spouse&&m.spouse.trim()!==''){
+        const spouses=m.spouse.split(',').map(s=>s.trim()).filter(Boolean);
+        const roleLbl=m.spouseRole||'Pasangan';
+        let spHTML=spouses.map((sp,idx)=>{
+            const applyDec = (idx === 0 && isSpDec) ? 'is-deceased' : '';
+            const showIcon = (idx === 0) ? (spDecTag || spDivTag) : '';
+            return `<div class="scard ${applyDec}" style="padding:6px 10px;margin-bottom:3px" ${evSp}>${idx===0&&m.spousePhoto?`<img src="${m.spousePhoto}">`:''}<span class="nm">${sp}</span><span style="font-size:10px;color:#e65100;font-weight:700">${roleLbl}</span>${showIcon}</div>`;
+        }).join('');
+        return `<div style="display:inline-block;text-align:center">${badge}<div class="cg"><div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div><span>❤️</span><div style="display:flex;flex-direction:column">${spHTML}</div></div></div>`;
+    }
+    return `<div style="display:inline-block;text-align:center">${badge}<div class="card ${isDec?'is-deceased':''}" ${evMain}><img src="${m.photo||defaultPhoto}"><span class="nm">${m.name}</span>${mainDecTag}</div></div>`;
+}
+
+// Menu Klik Kanan Terpadu: 1. Beri Penanda Wafat, 2. Beri Penanda Cerai (untuk Pasangan)
+document.addEventListener('contextmenu', function(e){
+    const adminOk = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(!adminOk) return;
+    const cardEl = e.target.closest('.card, .scard, [onclick*="showDet("]');
+    if(!cardEl) return;
+    const onclickStr = cardEl.getAttribute('onclick') || '';
+    const match = onclickStr.match(/showDet\('([^']+)'\)/);
+    if(!match) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const id = match[1];
+    const isSpouse = cardEl.classList.contains('scard') || onclickStr.includes('showSpouseHover');
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+
+    let cm = document.getElementById('ctxMenuWafat');
+    if(!cm){
+        document.body.insertAdjacentHTML('beforeend', `<div id="ctxMenuWafat" style="display:none;position:fixed;z-index:99999;background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.25);padding:5px;min-width:205px"></div>`);
+        cm = document.getElementById('ctxMenuWafat');
+        window.addEventListener('click', () => cm.style.display = 'none');
+    }
+
+    const isWafat = isSpouse ? (m.spLifeStatus === 'Wafat') : (m.lifeStatus === 'Wafat');
+    const isCerai = isSpouse && (m.spLifeStatus === 'Cerai');
+
+    let menuHTML = `<button type="button" id="ctxWafatAction" style="width:100%;background:transparent;color:#1e293b;text-align:left;padding:8px 12px;font-size:12.5px;border-radius:7px;border:none;cursor:pointer;font-weight:700;display:block">${isWafat ? '✅ Ubah ke Masih Hidup' : '🎗️ Beri Penanda Wafat'}</button>`;
+    if(isSpouse){
+        menuHTML += `<button type="button" id="ctxDivorceAction" style="width:100%;background:transparent;color:#1e293b;text-align:left;padding:8px 12px;font-size:12.5px;border-radius:7px;border:none;cursor:pointer;font-weight:700;display:block;border-top:1px solid rgba(148,163,184,0.3);margin-top:3px">${isCerai ? '✅ Hapus Penanda Cerai' : '💍 Beri Penanda Cerai'}</button>`;
+    }
+    cm.innerHTML = menuHTML;
+
+    document.getElementById('ctxWafatAction').onclick = () => {
+        if(isSpouse) m.spLifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        else m.lifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        saveAll(); render(); cm.style.display = 'none';
+    };
+
+    if(isSpouse && document.getElementById('ctxDivorceAction')){
+        document.getElementById('ctxDivorceAction').onclick = () => {
+            m.spLifeStatus = isCerai ? 'Hidup' : 'Cerai';
+            saveAll(); render(); cm.style.display = 'none';
+        };
+    }
+
+    cm.style.left = Math.min(e.clientX, window.innerWidth - 215) + 'px';
+    cm.style.top = Math.min(e.clientY, window.innerHeight - 95) + 'px';
+    cm.style.display = 'block';
+}, true);
+// 1. Menghapus kolom Status Pasangan (Hidup/Wafat/Cerai) dari dalam formulir Edit agar lebih ringkas
+(function cleanSpouseStatusFormRow(){
+    const spAlive = document.getElementById('spLifeAlive');
+    if(spAlive){
+        const container = spAlive.closest('div[style*="border-top"]');
+        if(container) container.remove();
+    }
+})();
+
+// 2. Memperjelas jarak antara Dua Cincin Terpisah (tampilan di bawah nama & di menu klik kanan)
+const clearSeparateRingsSVG = `<svg xmlns="http://w3.org" viewBox="0 0 36 16" style="width:24px;height:12px;display:inline-block;vertical-align:middle"><circle cx="8" cy="8" r="5.2" fill="none" stroke="#94a3b8" stroke-width="2.1"/><circle cx="28" cy="8" r="5.2" fill="none" stroke="#94a3b8" stroke-width="2.1"/><line x1="18" y1="2.5" x2="18" y2="13.5" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="2.5 2"/></svg>`;
+
+// Memperbarui gambar cincin pada semua kartu yang sudah ditandai cerai
+const origRenderClearRings = render;
+render = function(){
+    origRenderClearRings();
+    document.querySelectorAll('.divorce-ring-icon').forEach(el => {
+        el.innerHTML = clearSeparateRingsSVG;
+    });
+};
+
+// 3. Menyelaraskan ikon pita merah & dua cincin berjarak jelas pada menu Klik Kanan
+document.addEventListener('contextmenu', function(e){
+    setTimeout(() => {
+        const wafatBtn = document.getElementById('ctxWafatAction');
+        if(wafatBtn && wafatBtn.innerText.includes('Beri Penanda Wafat')){
+            wafatBtn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:7px">${redRibbonSVG}<span>Beri Penanda Wafat</span></span>`;
+        }
+        const divBtn = document.getElementById('ctxDivorceAction');
+        if(divBtn && divBtn.innerText.includes('Beri Penanda Cerai')){
+            divBtn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:7px">${clearSeparateRingsSVG}<span>Beri Penanda Cerai</span></span>`;
+        }
+    }, 5);
+}, true);
+// Memastikan Menu Klik Kanan pada Pasangan Selalu Menampilkan 2 Pilihan: 1. Penanda Wafat, 2. Penanda Cerai
+const oldCtx = document.getElementById('ctxMenuWafat');
+if(oldCtx) oldCtx.remove();
+
+document.body.insertAdjacentHTML('beforeend', `<div id="ctxMenuFinal" style="display:none;position:fixed;z-index:999999;background:#1e293b;border:1.5px solid #d4af37;border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.55);padding:6px;min-width:215px"></div>`);
+window.addEventListener('click', () => { document.getElementById('ctxMenuFinal').style.display = 'none'; });
+
+document.addEventListener('contextmenu', function(e){
+    const adminOk = (typeof isAdminMode !== 'undefined' && isAdminMode) || (typeof isAdmin !== 'undefined' && isAdmin);
+    if(!adminOk) return;
+    const cardEl = e.target.closest('.card, .scard, [onclick*="showDet("]');
+    if(!cardEl) return;
+    const onclickStr = cardEl.getAttribute('onclick') || '';
+    const match = onclickStr.match(/showDet\('([^']+)'\)/);
+    if(!match) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    hideHover();
+
+    const id = match[1];
+    const isSpouse = cardEl.classList.contains('scard') || onclickStr.includes('showSpouseHover');
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+
+    const cm = document.getElementById('ctxMenuFinal');
+    const isWafat = isSpouse ? (m.spLifeStatus === 'Wafat') : (m.lifeStatus === 'Wafat');
+    const isCerai = isSpouse && (m.spLifeStatus === 'Cerai');
+
+    let html = `<button type="button" id="btnActWafat" style="width:100%;background:transparent;color:#f8fafc;text-align:left;padding:9px 12px;font-size:13px;border-radius:8px;border:none;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px">${isWafat ? '✅ Ubah ke Masih Hidup' : `${redRibbonSVG}<span>Beri Penanda Wafat</span>`}</button>`;
+    if(isSpouse){
+        html += `<button type="button" id="btnActCerai" style="width:100%;background:transparent;color:#f8fafc;text-align:left;padding:9px 12px;font-size:13px;border-radius:8px;border:none;cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;border-top:1px solid rgba(148,163,184,0.3);margin-top:4px">${isCerai ? '✅ Hapus Penanda Cerai' : `${clearSeparateRingsSVG}<span>Beri Penanda Cerai</span>`}</button>`;
+    }
+    cm.innerHTML = html;
+
+    document.getElementById('btnActWafat').onclick = () => {
+        if(isSpouse) m.spLifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        else m.lifeStatus = isWafat ? 'Hidup' : 'Wafat';
+        saveAll(); render(); cm.style.display = 'none';
+    };
+    if(isSpouse && document.getElementById('btnActCerai')){
+        document.getElementById('btnActCerai').onclick = () => {
+            m.spLifeStatus = isCerai ? 'Hidup' : 'Cerai';
+            saveAll(); render(); cm.style.display = 'none';
+        };
+    }
+
+    cm.style.left = Math.min(e.clientX, window.innerWidth - 225) + 'px';
+    cm.style.top = Math.min(e.clientY, window.innerHeight - 105) + 'px';
+    cm.style.display = 'block';
+}, true);
+document.querySelectorAll('#ctxMenuWafat,#ctxMenuFinal,#ctxMenuDual').forEach(e=>e.remove());
+document.body.insertAdjacentHTML('beforeend',`<div id="ctxMenu2" style="display:none;position:fixed;z-index:99999999;background:#0f2920;border:2px solid #d4af37;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.8);padding:6px;min-width:215px"></div>`);
+window.addEventListener('click',()=>{document.getElementById('ctxMenu2').style.display='none';});
+window.addEventListener('contextmenu',function(e){
+    const ok=(typeof isAdminMode!=='undefined'&&isAdminMode)||(typeof isAdmin!=='undefined'&&isAdmin);
+    const el=e.target.closest('.card,.scard,[onclick*="showDet("]');
+    if(!ok||!el)return;
+    const mId=(el.getAttribute('onclick')||'').match(/showDet\('([^']+)'\)/);
+    if(!mId)return;
+    e.preventDefault();e.stopImmediatePropagation();hideHover();
+    const id=mId[1],isSp=el.classList.contains('scard')||(el.getAttribute('onclick')||'').includes('showSpouseHover'),m=members.find(x=>x.id===id);
+    if(!m)return;
+    const cm=document.getElementById('ctxMenu2'),isW=isSp?(m.spLifeStatus==='Wafat'):(m.lifeStatus==='Wafat'),isC=(m.spLifeStatus==='Cerai');
+    cm.innerHTML=`<button type="button" id="bW" style="width:100%;background:transparent;color:#fde68a;text-align:left;padding:9px 12px;font-size:13px;border-radius:8px;border:none;cursor:pointer;font-weight:700;display:block">${isW?'✅ Ubah ke Masih Hidup':'🎗️ Beri Penanda Wafat'}</button><button type="button" id="bC" style="width:100%;background:transparent;color:#5eead4;text-align:left;padding:9px 12px;font-size:13px;border-radius:8px;border:none;cursor:pointer;font-weight:700;display:block;border-top:1px solid rgba(212,175,55,.4);margin-top:4px">${isC?'✅ Hapus Penanda Cerai':'💍 Beri Penanda Cerai'}</button>`;
+    document.getElementById('bW').onclick=()=>{if(isSp)m.spLifeStatus=isW?'Hidup':'Wafat';else m.lifeStatus=isW?'Hidup':'Wafat';saveAll();render();cm.style.display='none';};
+    document.getElementById('bC').onclick=()=>{m.spLifeStatus=isC?'Hidup':'Cerai';saveAll();render();cm.style.display='none';};
+    cm.style.left=Math.min(e.clientX,window.innerWidth-225)+'px';cm.style.top=Math.min(e.clientY,window.innerHeight-105)+'px';cm.style.display='block';
+},true);
+// Tombol "Simpan ke PDF" di Paling Bawah Halaman + Pilihan: Hanya Halaman Ini vs Semua Halaman
+const oldTopPrint = document.getElementById('btnPrintPdf');
+if(oldTopPrint) oldTopPrint.remove();
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+    @media print {
+        #bottomPdfBar, #pdfChoiceModal { display: none !important; }
+        .print-all-section {
+            page-break-after: always !important;
+            break-after: page !important;
+            padding-top: 8px !important;
+        }
+        .print-all-section:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+        }
+        .print-sec-title {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+            color: #14532d;
+            border: 1.5px solid #15803d;
+            background: #ecfdf5;
+            padding: 6px 16px;
+            border-radius: 999px;
+            width: fit-content;
+            margin: 0 auto 12px auto;
+        }
+    }
+</style>`);
+
+// Menambahkan tombol Simpan ke PDF di paling bawah halaman
+const mainBoxEl = document.querySelector('.box');
+if(mainBoxEl && !document.getElementById('bottomPdfBar')){
+    mainBoxEl.insertAdjacentHTML('beforeend', `
+        <div id="bottomPdfBar" style="margin-top:24px;margin-bottom:16px;text-align:center">
+            <button type="button" onclick="openPdfChoiceModal()" style="background:linear-gradient(135deg,#15803d 0%,#0f5132 100%);color:#fde68a;border:1.5px solid #d4af37;padding:12px 26px;border-radius:999px;font-size:13.5px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.28);display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+                🖨️ Simpan ke PDF / Print
+            </button>
+        </div>
+    `);
+}
+
+// Membuat popup pilihan (Hanya Halaman Ini vs Semua Halaman)
+if(!document.getElementById('pdfChoiceModal')){
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="pdfChoiceModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.72);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px">
+            <div class="glow-confirm-outer">
+                <div class="glow-confirm-inner">
+                    <div style="font-size:32px;margin-bottom:6px">🖨️</div>
+                    <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:#fde68a">Pilih Halaman Simpan PDF</h3>
+                    <p style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.9">Apakah Anda ingin menyimpan <b>semua halaman silsilah</b> atau <b>hanya halaman yang sedang dibuka ini</b>?</p>
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                        <button type="button" onclick="executePrintSingle()" style="width:100%;padding:11px;border-radius:10px;background:linear-gradient(135deg,#16a34a,#15803d);border:1px solid #d4af37;color:#fff;font-weight:700">📄 Hanya Halaman Ini</button>
+                        <button type="button" onclick="executePrintAll()" style="width:100%;padding:11px;border-radius:10px;background:linear-gradient(135deg,#b45309,#92400e);border:1px solid #fde68a;color:#fef08a;font-weight:700">📚 Semua Halaman (Leluhur + Semua Bani)</button>
+                        <button type="button" onclick="document.getElementById('pdfChoiceModal').style.display='none'" class="b-dang" style="width:100%;padding:9px;border-radius:10px;margin-top:2px">Batal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+    document.getElementById('pdfChoiceModal').addEventListener('click', function(e){
+        if(e.target === this) this.style.display = 'none';
+    });
+}
+
+function openPdfChoiceModal(){
+    document.getElementById('pdfChoiceModal').style.display = 'flex';
+}
+
+function executePrintSingle(){
+    document.getElementById('pdfChoiceModal').style.display = 'none';
+    setTimeout(() => window.print(), 150);
+}
+
+function executePrintAll(){
+    document.getElementById('pdfChoiceModal').style.display = 'none';
+    const main = getMain();
+    if(!main) return;
+    const savedPage = page;
+    const treeBox = document.getElementById('familyTree');
+    const badgeEl = document.getElementById('currentPageTitle');
+    const origBadgeDisplay = badgeEl ? badgeEl.style.display : '';
+    if(badgeEl) badgeEl.style.display = 'none';
+
+    let allHTML = '';
+    const coupleLabel = (main.spouse && main.spouse.trim()) ? `${main.name} & ${main.spouse}`.toUpperCase() : main.name.toUpperCase();
+
+    // 1. Halaman A. Leluhur (jika ada gambar bagan)
+    if(cfg.ancestorImg){
+        allHTML += `<div class="print-all-section"><div class="print-sec-title">A. SILSILAH LELUHUR ${coupleLabel}</div><img src="${cfg.ancestorImg}" style="width:100%;height:auto;border-radius:8px;border:1.5px solid #15803d"></div>`;
+    }
+
+    // 2. Halaman B. Putra Putri Tokoh Utama
+    const anakUtama = members.filter(m => m.parentId === main.id);
+    const stMain = getLifeStats(main.id);
+    const statsMainHTML = `<div>🌳 Jumlah Keluarga: <b>${anakUtama.length} Bani</b></div><div>✅ Hidup : <b>${stMain.hidup}</b> • ${redRibbonSVG} Wafat : <b>${stMain.wafat}</b> • 📊 Jumlah : <b>${stMain.total}</b></div>`;
+    allHTML += `<div class="print-all-section"><div class="print-sec-title">B. PUTRA PUTRI ${main.name.toUpperCase()}</div><div style="display:flex;flex-direction:column;align-items:center;width:100%">${buildTopBarHTML(nodeHTML(main), statsMainHTML)}${twoRowGridHTML(anakUtama, true)}</div></div>`;
+
+    // 3. Halaman 1..N Per Bani
+    anakUtama.forEach((head, idx) => {
+        const anakBani = members.filter(m => m.parentId === head.id);
+        const d = getBaniBreakdown(head.id);
+        const st = getLifeStats(head.id);
+        const statsBaniHTML = `<div>👨‍👩‍👧‍👦 Anak: <b>${d.jmlAnak}</b> • 💑 Mantu: <b>${d.jmlMantu}</b> • 🧒 Cucu: <b>${d.jmlCucu}</b> • 💍 Cucu Mantu: <b>${d.jmlCucuMantu}</b> • 👶 Cicit: <b>${d.jmlCicit}</b></div><div>✅ Hidup : <b>${st.hidup}</b> • ${redRibbonSVG} Wafat : <b>${st.wafat}</b> • 📊 Jumlah : <b>${st.total}</b></div>`;
+        allHTML += `<div class="print-all-section"><div class="print-sec-title">${idx+1}. SILSILAH BANI ${head.name.toUpperCase()}</div><div style="display:flex;flex-direction:column;align-items:center;width:100%">${buildTopBarHTML(nodeHTML(head), statsBaniHTML)}${twoRowGridHTML(anakBani, false)}</div></div>`;
+    });
+
+    treeBox.innerHTML = allHTML;
+    setTimeout(() => {
+        window.print();
+        if(badgeEl) badgeEl.style.display = origBadgeDisplay;
+        page = savedPage;
+        render();
+    }, 250);
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+    @media print {
+        #adminCtrlBox, #adminCtrlBox *, #adminToggleBtn, #changePinBtn, #themeToggleBtn,
+        .hdr > div, button[onclick*="toggleAdminMode"], button[onclick*="toggleThemeMode"], button[onclick*="changeAdminPin"] {
+            display: none !important;
+            visibility: hidden !important;
+            height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+    }
+</style>`);
+// Sembunyikan paksa semua tombol admin, pencarian, cadangan, & sakelar tema tepat saat mau Print/PDF
+const hidePrintSelectors = ['.bar', '#familyStatsBar', '.sub', '.luxury-divider', '.fixed-corner', '#navDropdownMenu', '#zoomBarBox', '#adminCtrlBox', '.shortcut-circles', '.tri-nav-btn', '#bottomPdfBar', '.gold-particle'];
+
+window.addEventListener('beforeprint', () => {
+    hidePrintSelectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+            el.dataset.prevDisplay = el.style.display;
+            el.style.setProperty('display', 'none', 'important');
+        });
+    });
+});
+
+window.addEventListener('afterprint', () => {
+    hidePrintSelectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+            el.style.display = el.dataset.prevDisplay || '';
+        });
+    });
+    updateAdminUI();
+});
 
 render();
 </script>
