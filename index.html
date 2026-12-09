@@ -5,8 +5,6 @@
 <title>SILSILAH BANI H. MUBASYIR</title>
 <meta property="og:title" content="SILSILAH BANI H. MUBASYIR">
 <meta property="og:description" content="Pohon Silsilah & Nasab Keluarga Besar Bani H. Mubasyir & Hj. Musringatun">
-<meta property="og:image" content="https://waproduction18-cyber.github.io/silsilah-bani-mubasyir/coverbani.jpg">
-<meta property="og:type" content="website">
 
 <style>
 body{font-family:'Segoe UI',sans-serif;background:#f4f7f6;color:#2c3e50;margin:0;padding:20px}
@@ -3976,6 +3974,586 @@ window.addEventListener('afterprint', () => {
     });
     updateAdminUI();
 });
+// Bagian 1: Gaya & Fungsi Laci Buka-Tutup Anak per Pasangan
+document.head.insertAdjacentHTML('beforeend', `<style>
+    .sp-acc-item { border: 1.5px solid rgba(212, 175, 55, 0.45); border-radius: 10px; margin-top: 8px; overflow: hidden; background: rgba(13, 38, 29, 0.78); }
+    body.light-luxury .sp-acc-item { background: #ffffff; border-color: #cbd5e1; }
+    .sp-acc-hdr { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; background: rgba(212, 175, 55, 0.16); cursor: pointer; font-size: 12.5px; font-weight: 800; color: #fde68a; user-select: none; }
+    body.light-luxury .sp-acc-hdr { background: #ecfdf5; color: #14532d; }
+    .sp-acc-body { display: none; padding: 10px; border-top: 1px dashed rgba(212, 175, 55, 0.35); }
+    .sp-acc-body.open { display: block; }
+    .existing-child-chip { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.06); padding: 5px 8px; border-radius: 6px; margin-bottom: 5px; font-size: 12px; gap: 6px; }
+    body.light-luxury .existing-child-chip { background: #f1f5f9; color: #1e293b; }
+</style>`);
+
+function toggleSpouseAcc(idx){
+    const body = document.getElementById('spAccBody_' + idx);
+    const arrow = document.getElementById('spAccArrow_' + idx);
+    if(!body) return;
+    const isOpen = body.classList.toggle('open');
+    if(arrow) arrow.innerText = isOpen ? '▲ Tutup' : '▼ Buka';
+}
+
+function addChildForSpouse(spIdx, spName){
+    const listBox = document.getElementById('spNewChildList_' + spIdx);
+    if(!listBox) return;
+    const row = document.createElement('div');
+    row.className = 'brow';
+    row.innerHTML = `<input type="text" class="c-inp-sp" data-sp-idx="${spIdx}" data-sp-name="${spName}" placeholder="Nama anak dari ${spName}"><button type="button" class="b-dang" onclick="this.parentElement.remove()">X</button>`;
+    listBox.appendChild(row);
+    const body = document.getElementById('spAccBody_' + spIdx);
+    const arrow = document.getElementById('spAccArrow_' + spIdx);
+    if(body && !body.classList.contains('open')){ body.classList.add('open'); if(arrow) arrow.innerText = '▲ Tutup'; }
+}
+
+function assignExistingChildMother(childId, spIdx, spName){
+    const c = members.find(x => x.id === childId);
+    if(c){ c.motherIdx = spIdx; c.motherName = spName; saveAll(); }
+}
+// Bagian 2: Penutup Logika Laci Anak per Pasangan & Detail Ibu Kandung
+function renderSpouseChildAccordions(memberId, openIdx = -1){
+    const cbox = document.querySelector('#addModal .cbox');
+    const spVal = (document.getElementById('inpSpouse')?.value || '').trim();
+    const spouses = spVal.split(',').map(s => s.trim()).filter(Boolean);
+    if(!cbox) return;
+    if(spouses.length < 2){
+        cbox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:13px">👨‍👩‍👧‍👦 Tambah Anak-Anak Sekaligus:</strong><button type="button" style="padding:4px 10px;font-size:12px" onclick="addChildField()">+ Buat Kolom</button></div><div id="childInputs"></div>`;
+        return;
+    }
+    const existingKids = memberId ? members.filter(m => m.parentId === memberId) : [];
+    let html = `<div style="font-size:13px;font-weight:800;margin-bottom:4px">👨‍👩‍👧‍👦 Anak per Pasangan (Klik untuk Buka / Tutup):</div>`;
+    spouses.forEach((spName, idx) => {
+        const kidsOfThisSpouse = existingKids.filter(k => (k.motherIdx !== undefined ? Number(k.motherIdx) === idx : idx === 0));
+        const otherSpouses = spouses.map((n, i) => ({ n, i })).filter(x => x.i !== idx);
+        const isOpened = (openIdx === idx);
+        let existHTML = kidsOfThisSpouse.map(k => {
+            const moveBtns = otherSpouses.map(o => `<button type="button" onclick="assignExistingChildMother('${k.id}', ${o.i}, '${o.n.replace(/'/g,"\\'")}');renderSpouseChildAccordions('${memberId}', ${idx})" style="font-size:10px;padding:2px 6px;background:#0284c7;border-radius:5px;white-space:nowrap">⇄ ke ${o.n.split(' ')[0]}</button>`).join(' ');
+            return `<div class="existing-child-chip"><span>• <b>${k.name}</b></span><div style="display:flex;gap:4px">${moveBtns}</div></div>`;
+        }).join('');
+        html += `<div class="sp-acc-item"><div class="sp-acc-hdr" onclick="toggleSpouseAcc(${idx})"><span>💑 Pasangan ${idx + 1}: ${spName} (${kidsOfThisSpouse.length} Anak)</span><span id="spAccArrow_${idx}" style="font-size:11px;opacity:0.85">${isOpened ? '▲ Tutup' : '▼ Buka'}</span></div><div class="sp-acc-body ${isOpened ? 'open' : ''}" id="spAccBody_${idx}">${existHTML ? `<div style="margin-bottom:8px">${existHTML}</div>` : ''}<div id="spNewChildList_${idx}"></div><button type="button" onclick="addChildForSpouse(${idx}, '${spName.replace(/'/g,"\\'")}')" style="width:100%;padding:6px;font-size:12px;margin-top:4px;background:#15803d">+ Tambah Anak dari ${spName}</button></div></div>`;
+    });
+    cbox.innerHTML = html;
+}
+
+document.getElementById('inpSpouse')?.addEventListener('input', () => renderSpouseChildAccordions(document.getElementById('inpId')?.value || ''));
+const origOpenAddAcc = openAddModal;
+openAddModal = function(){ origOpenAddAcc(); renderSpouseChildAccordions(''); };
+const origOpenEditAcc = openEditModal;
+openEditModal = function(id){ origOpenEditAcc(id); renderSpouseChildAccordions(id); };
+
+const origSaveAcc = saveMember;
+saveMember = function(e){
+    const newSpInputs = Array.from(document.querySelectorAll('.c-inp-sp')).map(inp => ({ name: inp.value.trim(), spIdx: parseInt(inp.getAttribute('data-sp-idx') || '0', 10), spName: inp.getAttribute('data-sp-name') || '' })).filter(x => x.name !== '');
+    const idVal = document.getElementById('inpId').value;
+    origSaveAcc(e);
+    const parentIdFinal = idVal || members[members.length - 1]?.id;
+    if(parentIdFinal && newSpInputs.length){
+        newSpInputs.forEach((item, i) => members.push({ id: (Date.now() + i + 10).toString(), parentId: parentIdFinal, name: item.name, motherIdx: item.spIdx, motherName: item.spName, lifeStatus: 'Hidup', spouse: '', spouseRole: 'Istri', actType: 'Pelajar', photo: defaultPhoto }));
+        saveAll(); render();
+    }
+};
+
+const origShowDetMother = showDet;
+showDet = function(id){
+    origShowDetMother(id);
+    const m = members.find(x => x.id === id); if(!m) return;
+    const par = members.find(x => x.id === m.parentId), detParEl = document.getElementById('detParent');
+    if(par && detParEl){
+        const momName = m.motherName || (par.spouse ? par.spouse.split(',')[0].trim() : '');
+        detParEl.innerText = momName ? `Putra/Putri dari: ${par.name} & ${momName}` : `Putra/Putri dari: ${par.name}`;
+    }
+};
+// Perbaikan: Laci Anak per Pasangan HANYA untuk pasangan > 1, & Bebas Macet saat pindah Edit antar profil
+function renderSpouseChildAccordions(memberId, openIdx = -1){
+    const cbox = document.querySelector('#addModal .cbox');
+    const spVal = (document.getElementById('inpSpouse')?.value || '').trim();
+    const spouses = spVal.split(',').map(s => s.trim()).filter(Boolean);
+    if(!cbox) return;
+
+    // Jika pasangan 0 atau hanya 1 orang -> tampilkan kotak tambah anak biasa
+    if(spouses.length <= 1){
+        cbox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:13px">👨‍👩‍👧‍👦 Tambah Anak-Anak Sekaligus:</strong><button type="button" style="padding:4px 10px;font-size:12px" onclick="addChildField()">+ Buat Kolom</button></div><div id="childInputs"></div>`;
+        return;
+    }
+
+    // Jika pasangan > 1 orang -> tampilkan laci buka-tutup per pasangan
+    const existingKids = memberId ? members.filter(m => m.parentId === memberId) : [];
+    let html = `<div style="font-size:13px;font-weight:800;margin-bottom:4px">👨‍👩‍👧‍👦 Anak per Pasangan (Klik untuk Buka / Tutup):</div>`;
+    spouses.forEach((spName, idx) => {
+        const kidsOfThisSpouse = existingKids.filter(k => (k.motherIdx !== undefined ? Number(k.motherIdx) === idx : idx === 0));
+        const otherSpouses = spouses.map((n, i) => ({ n, i })).filter(x => x.i !== idx);
+        const isOpened = (openIdx === idx);
+        let existHTML = kidsOfThisSpouse.map(k => {
+            const moveBtns = otherSpouses.map(o => `<button type="button" onclick="assignExistingChildMother('${k.id}', ${o.i}, '${o.n.replace(/'/g,"\\'")}');renderSpouseChildAccordions('${memberId}', ${idx})" style="font-size:10px;padding:2px 6px;background:#0284c7;border-radius:5px;white-space:nowrap">⇄ ke ${o.n.split(' ')[0]}</button>`).join(' ');
+            return `<div class="existing-child-chip"><span>• <b>${k.name}</b></span><div style="display:flex;gap:4px">${moveBtns}</div></div>`;
+        }).join('');
+        html += `<div class="sp-acc-item"><div class="sp-acc-hdr" onclick="toggleSpouseAcc(${idx})"><span>💑 Pasangan ${idx + 1}: ${spName} (${kidsOfThisSpouse.length} Anak)</span><span id="spAccArrow_${idx}" style="font-size:11px;opacity:0.85">${isOpened ? '▲ Tutup' : '▼ Buka'}</span></div><div class="sp-acc-body ${isOpened ? 'open' : ''}" id="spAccBody_${idx}">${existHTML ? `<div style="margin-bottom:8px">${existHTML}</div>` : ''}<div id="spNewChildList_${idx}"></div><button type="button" onclick="addChildForSpouse(${idx}, '${spName.replace(/'/g,"\\'")}')" style="width:100%;padding:6px;font-size:12px;margin-top:4px;background:#15803d">+ Tambah Anak dari ${spName}</button></div></div>`;
+    });
+    cbox.innerHTML = html;
+}
+
+// Memastikan pindah edit antar anggota selalu lancar tanpa perlu Refresh (F5)
+const smoothSaveHook = saveMember;
+saveMember = function(e){
+    if(typeof isEditFormDirty !== 'undefined') isEditFormDirty = false;
+    smoothSaveHook(e);
+    const detM = document.getElementById('detailModal');
+    const addM = document.getElementById('addModal');
+    if(detM) detM.style.display = 'none';
+    if(addM) addM.style.display = 'none';
+};
+
+const smoothEditHook = openEditModal;
+openEditModal = function(id){
+    if(typeof isEditFormDirty !== 'undefined') isEditFormDirty = false;
+    const detM = document.getElementById('detailModal');
+    if(detM) detM.style.display = 'none';
+    smoothEditHook(id);
+};
+// Perbaikan Pasti: Tombol "+ Buat Kolom" Aktif & Pindah Edit Antar Profil 100% Lancar Tanpa Refresh
+document.addEventListener('click', function(e){
+    if(e.target && e.target.closest('button') && e.target.closest('button').innerText.includes('Buat Kolom')){
+        e.preventDefault();
+        const box = document.getElementById('childInputs');
+        if(box){
+            const d = document.createElement('div');
+            d.className = 'brow';
+            d.innerHTML = `<input type="text" class="c-inp" placeholder="Nama anak"><button type="button" class="b-dang" onclick="this.parentElement.remove()">X</button>`;
+            box.appendChild(d);
+        }
+    }
+});
+
+// Reset total seluruh overlay/modal setiap kali selesai Simpan atau Keluar agar klik profil lain tidak terblokir
+const antiLockSave = saveMember;
+saveMember = function(e){
+    e.preventDefault();
+    if(typeof isEditFormDirty !== 'undefined') isEditFormDirty = false;
+    antiLockSave(e);
+    ['addModal', 'detailModal', 'customSaveConfirmModal', 'cropModal', 'photoViewerModal'].forEach(mid => {
+        const el = document.getElementById(mid);
+        if(el) el.style.display = 'none';
+    });
+    const hv = document.getElementById('hoverPopup');
+    if(hv) hv.style.display = 'none';
+};
+
+// Pastikan tombol Edit di dalam Detail selalu membuka profil yang sedang aktif
+const antiLockShowDet = showDet;
+showDet = function(id){
+    antiLockShowDet(id);
+    const bE = document.getElementById('btnEditMember');
+    if(bE){
+        bE.onclick = function(ev){
+            ev.stopPropagation();
+            document.getElementById('detailModal').style.display = 'none';
+            openEditModal(id);
+        };
+    }
+};
+// Solusi Permanen: Bebas Macet Saat Pindah Edit Antar Profil Berkali-kali Tanpa Refresh
+let activeSelectedMemberId = null;
+
+// Delegasi klik tingkat tinggi agar kartu profil & tombol Edit selalu merespons 100% kapan saja
+window.addEventListener('click', function(e){
+    const editBtn = e.target.closest('#btnEditMember');
+    if(editBtn && activeSelectedMemberId){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        document.getElementById('detailModal').style.display = 'none';
+        isEditFormDirty = false;
+        openEditModal(activeSelectedMemberId);
+        return;
+    }
+
+    const cardTarget = e.target.closest('.card, .scard, [onclick*="showDet("]');
+    if(cardTarget && !e.target.closest('.modal')){
+        const attr = cardTarget.getAttribute('onclick') || '';
+        const match = attr.match(/showDet\('([^']+)'\)/);
+        if(match){
+            activeSelectedMemberId = match[1];
+        }
+    }
+}, true);
+
+// Pastikan setelah tombol "Simpan Perubahan" diklik, form benar-benar bersih & siap untuk profil berikutnya
+const addFormClean = document.getElementById('addForm');
+if(addFormClean){
+    addFormClean.onsubmit = function(e){
+        e.preventDefault();
+        isEditFormDirty = false;
+        const newSpInputs = Array.from(document.querySelectorAll('.c-inp-sp')).map(inp => ({
+            name: inp.value.trim(),
+            spIdx: parseInt(inp.getAttribute('data-sp-idx') || '0', 10),
+            spName: inp.getAttribute('data-sp-name') || ''
+        })).filter(x => x.name !== '');
+
+        const id = document.getElementById('inpId').value;
+        const name = document.getElementById('inpName').value;
+        const spouse = document.getElementById('inpSpouse').value;
+        const lifeStatus = document.getElementById('lifeDeceased')?.checked ? 'Wafat' : 'Hidup';
+        const spouseRole = document.getElementById('roleSuami')?.checked ? 'Suami' : 'Istri';
+        const spousePhone = document.getElementById('inpSpousePhone')?.value || '';
+        const spActType = document.getElementById('spActStd')?.checked ? 'Pelajar' : 'Pekerjaan';
+        const spouseJob = document.getElementById('inpSpouseJob')?.value || '';
+        const spouseOrigin = document.getElementById('inpSpouseOrigin')?.value || '';
+        const parentId = document.getElementById('inpParent').value;
+        const dob = document.getElementById('inpDob').value;
+        const phone = document.getElementById('inpPhone').value;
+        const actType = document.getElementById('actStd')?.checked ? 'Pelajar' : 'Pekerjaan';
+        const job = document.getElementById('inpJob')?.value || '';
+        const address = document.getElementById('inpAddress').value;
+        const tid = id || Date.now().toString();
+
+        if(id){
+            const i = members.findIndex(x => x.id === id);
+            if(i !== -1){
+                members[i] = { ...members[i], name, lifeStatus, spouse, spouseRole, spousePhone, spActType, spouseJob, spouseOrigin, parentId, dob, phone, actType, job, address, photo: croppedMain || members[i].photo, spousePhoto: croppedSpouse || members[i].spousePhoto };
+            }
+        }else{
+            members.push({ id: tid, parentId, name, lifeStatus, spouse, spouseRole, spousePhone, spActType, spouseJob, spouseOrigin, dob, phone, actType, job, address, photo: croppedMain || defaultPhoto, spousePhoto: croppedSpouse || '' });
+        }
+
+        document.querySelectorAll('.c-inp').forEach((inp, i) => {
+            if(inp.value.trim()){
+                members.push({ id: (Date.now() + i + 1).toString(), parentId: tid, name: inp.value.trim(), lifeStatus: 'Hidup', spouse: '', spouseRole: 'Istri', actType: 'Pelajar', photo: defaultPhoto });
+            }
+        });
+
+        newSpInputs.forEach((item, i) => {
+            members.push({ id: (Date.now() + i + 50).toString(), parentId: tid, name: item.name, motherIdx: item.spIdx, motherName: item.spName, lifeStatus: 'Hidup', spouse: '', spouseRole: 'Istri', actType: 'Pelajar', photo: defaultPhoto });
+        });
+
+        croppedMain = '';
+        croppedSpouse = '';
+        saveAll();
+        render();
+        document.getElementById('addModal').style.display = 'none';
+        document.getElementById('detailModal').style.display = 'none';
+    };
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+.sp-line-0{background:linear-gradient(180deg,#3b2d12,#241b09)!important;border:2px solid #fbbf24!important}.sp-line-0 .nm{color:#fef08a!important}
+body.light-luxury .sp-line-0{background:linear-gradient(180deg,#fefce8,#fef08a)!important;border:2px solid #d97706!important}body.light-luxury .sp-line-0 .nm{color:#78350f!important}
+.sp-line-1{background:linear-gradient(180deg,#10334a,#091f2e)!important;border:2px solid #38bdf8!important}.sp-line-1 .nm{color:#bae6fd!important}
+body.light-luxury .sp-line-1{background:linear-gradient(180deg,#f0f9ff,#bae6fd)!important;border:2px solid #0284c7!important}body.light-luxury .sp-line-1 .nm{color:#0c4a6e!important}
+.sp-line-2{background:linear-gradient(180deg,#2e1a47,#1b0e2b)!important;border:2px solid #c084fc!important}.sp-line-2 .nm{color:#f3e8ff!important}
+body.light-luxury .sp-line-2{background:linear-gradient(180deg,#faf5ff,#e9d5ff)!important;border:2px solid #7e22ce!important}body.light-luxury .sp-line-2 .nm{color:#4c1d95!important}
+</style>`);
+function applyMultiSpouseColorCoding(){
+    document.querySelectorAll('.cg').forEach(cg => {
+        const spCards = cg.querySelectorAll('.scard');
+        if(spCards.length > 1) spCards.forEach((sc, idx) => sc.classList.add('sp-line-' + (idx % 3)));
+    });
+    if(page !== 'inti' && page !== 'leluhur'){
+        const head = members.find(m => m.id === page);
+        const spouses = (head && head.spouse) ? head.spouse.split(',').map(s => s.trim()).filter(Boolean) : [];
+        if(spouses.length > 1){
+            document.querySelectorAll('.bani-unit-box').forEach(unit => {
+                const mainCard = unit.querySelector('.card');
+                const match = (mainCard?.getAttribute('onclick') || '').match(/showDet\('([^']+)'\)/);
+                const child = match ? members.find(x => x.id === match[1]) : null;
+                if(child) unit.classList.add('sp-line-' + ((child.motherIdx !== undefined ? Number(child.motherIdx) : 0) % 3));
+            });
+        }
+    }
+}
+const origRenderColorLine = render;
+render = function(){ origRenderColorLine(); applyMultiSpouseColorCoding(); };
+// Pewarnaan Otomatis Pasangan & Anak Kandung (Deteksi Langsung via MutationObserver)
+function syncSpouseColorsNow(){
+    document.querySelectorAll('.cg').forEach(cg => {
+        const spCards = cg.querySelectorAll('.scard');
+        if(spCards.length > 1){
+            spCards.forEach((sc, idx) => sc.classList.add('sp-line-' + (idx % 3)));
+        }
+    });
+    if(page !== 'inti' && page !== 'leluhur'){
+        const head = members.find(m => m.id === page);
+        const spouses = (head && head.spouse) ? head.spouse.split(',').map(s => s.trim()).filter(Boolean) : [];
+        if(spouses.length > 1){
+            document.querySelectorAll('#familyTree .card').forEach(card => {
+                const match = (card.getAttribute('onclick') || '').match(/showDet\('([^']+)'\)/);
+                if(!match || match[1] === head.id) return;
+                const child = members.find(x => x.id === match[1]);
+                if(child && child.parentId === head.id){
+                    const cls = 'sp-line-' + ((child.motherIdx !== undefined ? Number(child.motherIdx) : 0) % 3);
+                    card.classList.add(cls);
+                    if(card.parentElement && card.parentElement.parentElement) card.parentElement.parentElement.classList.add(cls);
+                }
+            });
+        }
+    }
+}
+const treeObserver = new MutationObserver(() => syncSpouseColorsNow());
+const treeElObs = document.getElementById('familyTree');
+if(treeElObs) treeObserver.observe(treeElObs, { childList: true, subtree: true });
+syncSpouseColorsNow();
+document.head.insertAdjacentHTML('beforeend', `<style>
+#familyTree .sp-line-0{background:linear-gradient(180deg,#42310f,#261b07)!important;border:2px solid #fbbf24!important}#familyTree .sp-line-0 .nm{color:#fef08a!important}
+body.light-luxury #familyTree .sp-line-0{background:linear-gradient(180deg,#fefce8,#fef08a)!important;border:2px solid #d97706!important}body.light-luxury #familyTree .sp-line-0 .nm{color:#78350f!important}
+#familyTree .sp-line-1{background:linear-gradient(180deg,#0f3652,#082032)!important;border:2px solid #38bdf8!important}#familyTree .sp-line-1 .nm{color:#bae6fd!important}
+body.light-luxury #familyTree .sp-line-1{background:linear-gradient(180deg,#f0f9ff,#bae6fd)!important;border:2px solid #0284c7!important}body.light-luxury #familyTree .sp-line-1 .nm{color:#0c4a6e!important}
+</style>`);
+setInterval(()=>{
+    document.querySelectorAll('#familyTree .cg').forEach(cg=>{const s=cg.querySelectorAll('.scard');if(s.length>1)s.forEach((el,i)=>el.classList.add('sp-line-'+(i%2)));});
+    if(page!=='inti'&&page!=='leluhur'){const h=members.find(m=>m.id===page),sps=(h&&h.spouse)?h.spouse.split(',').filter(s=>s.trim()):[];if(sps.length>1)document.querySelectorAll('#familyTree .bani-unit-box').forEach(b=>{const c=b.querySelector('.card'),m=(c?.getAttribute('onclick')||'').match(/showDet\('([^']+)'\)/),k=m?members.find(x=>x.id===m[1]):null;if(k){const idx=Number(k.motherIdx||0)%2;b.classList.remove('sp-line-0','sp-line-1');b.classList.add('sp-line-'+idx);c.classList.remove('sp-line-0','sp-line-1');c.classList.add('sp-line-'+idx);}});}
+},400);
+// Pewarnaan Universal untuk SEMUA Anggota & Cucu di Seluruh Bani yang Memiliki Pasangan > 1
+setInterval(() => {
+    // 1. Warnai kotak pasangan ke-1 (Emas) & pasangan ke-2 (Biru Safir) pada SEMUA orang yang menikah > 1x
+    document.querySelectorAll('#familyTree .cg').forEach(cg => {
+        const sps = cg.querySelectorAll('.scard');
+        if(sps.length > 1) sps.forEach((el, i) => { el.classList.remove('sp-line-0','sp-line-1'); el.classList.add('sp-line-' + (i % 2)); });
+    });
+    // 2. Warnai SEMUA anak & cucu di halaman mana pun jika orang tuanya memiliki pasangan > 1
+    document.querySelectorAll('#familyTree [onclick*="showDet("]').forEach(el => {
+        const mId = (el.getAttribute('onclick') || '').match(/showDet\('([^']+)'\)/);
+        const child = mId ? members.find(x => x.id === mId[1]) : null;
+        if(!child || !child.parentId) return;
+        const parent = members.find(x => x.id === child.parentId);
+        const pSpouses = (parent && parent.spouse) ? parent.spouse.split(',').filter(s => s.trim()) : [];
+        if(pSpouses.length > 1){
+            const idx = Number(child.motherIdx || 0) % 2;
+            const targetBox = el.closest('.bani-unit-box') || el.closest('.cucu-box') || el.closest('.cicit-chip') || el;
+            targetBox.classList.remove('sp-line-0', 'sp-line-1');
+            targetBox.classList.add('sp-line-' + idx);
+        }
+    });
+}, 400);
+// Pewarnaan Akurat: Membedakan Kotak Anak Bani (.bani-unit-box) vs Kotak Cucu di Dalamnya
+setInterval(() => {
+    document.querySelectorAll('#familyTree .cg').forEach(cg => {
+        const sps = cg.querySelectorAll('.scard');
+        if(sps.length > 1) sps.forEach((el, i) => { el.classList.remove('sp-line-0','sp-line-1'); el.classList.add('sp-line-' + (i % 2)); });
+    });
+    const head = (page !== 'inti' && page !== 'leluhur') ? members.find(m => m.id === page) : null;
+    document.querySelectorAll('#familyTree [onclick*="showDet("]').forEach(el => {
+        if(el.classList.contains('scard') || (el.getAttribute('onclick') || '').includes('showSpouseHover')) return;
+        const mId = (el.getAttribute('onclick') || '').match(/showDet\('([^']+)'\)/);
+        const child = mId ? members.find(x => x.id === mId[1]) : null;
+        if(!child || !child.parentId) return;
+        const parent = members.find(x => x.id === child.parentId);
+        const pSpouses = (parent && parent.spouse) ? parent.spouse.split(',').filter(s => s.trim()) : [];
+        const unitBox = el.closest('.bani-unit-box');
+        if(head && child.parentId === head.id && unitBox){
+            unitBox.classList.remove('sp-line-0', 'sp-line-1');
+            if(pSpouses.length > 1) unitBox.classList.add('sp-line-' + (Number(child.motherIdx || 0) % 2));
+        }else if(pSpouses.length > 1){
+            const cucuCard = el.closest('.cucu-box') || el.parentElement?.parentElement;
+            if(cucuCard && cucuCard !== unitBox){
+                cucuCard.classList.remove('sp-line-0', 'sp-line-1');
+                cucuCard.classList.add('sp-line-' + (Number(child.motherIdx || 0) % 2));
+            }
+        }
+    });
+}, 400);
+// Jendela Konfirmasi Hapus Anggota Mewah di Tengah Layar (Menggantikan Kotak Bawaan Browser)
+if(!document.getElementById('customDeleteConfirmModal')){
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="customDeleteConfirmModal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.75);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px">
+            <div style="position:relative;width:100%;max-width:350px;border-radius:20px;padding:3px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.7)">
+                <div style="position:absolute;inset:-50%;background:conic-gradient(from 0deg,transparent 15%,#ef4444 45%,#fde68a 55%,#d4af37 65%,transparent 85%);animation:spinHalo 3.2s linear infinite;z-index:0"></div>
+                <div id="delConfirmInner" style="position:relative;z-index:1;background:linear-gradient(180deg,#13382b 0%,#0a1f18 100%);border-radius:17px;padding:24px 20px;text-align:center;color:#ecfdf5">
+                    <div style="font-size:34px;margin-bottom:8px">🗑️</div>
+                    <h3 id="delConfirmTitle" style="margin:0 0 8px;font-size:17px;font-weight:800;color:#fde68a">Hapus Anggota Ini?</h3>
+                    <p id="delConfirmDesc" style="margin:0 0 18px;font-size:13px;line-height:1.5;opacity:0.92"></p>
+                    <div style="display:flex;gap:10px;justify-content:center">
+                        <button type="button" id="btnDelCancel" style="flex:1;padding:10px;border-radius:10px;background:#334155;color:#f8fafc;border:1px solid rgba(255,255,255,0.2)">Batal</button>
+                        <button type="button" id="btnDelConfirm" class="b-dang" style="flex:1;padding:10px;border-radius:10px;border:1px solid #fca5a5">🗑️ Ya, Hapus</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `);
+}
+
+// Mengalihkan fungsi hapus bawaan ke jendela konfirmasi mewah
+deleteMember = function(id){
+    const target = members.find(x => x.id === id);
+    if(!target) return;
+    const modal = document.getElementById('customDeleteConfirmModal');
+    const inner = document.getElementById('delConfirmInner');
+    const title = document.getElementById('delConfirmTitle');
+    const desc = document.getElementById('delConfirmDesc');
+    const isLight = document.body.classList.contains('light-luxury');
+
+    if(inner) inner.style.background = isLight ? 'linear-gradient(180deg,#ffffff 0%,#f3f9f5 100%)' : 'linear-gradient(180deg,#13382b 0%,#0a1f18 100%)';
+    if(inner) inner.style.color = isLight ? '#1e293b' : '#ecfdf5';
+    if(title) title.style.color = isLight ? '#991b1b' : '#fde68a';
+    if(desc) desc.innerHTML = `Apakah Anda yakin ingin menghapus profil <b>${target.name}</b> beserta data keturunannya?`;
+
+    modal.style.display = 'flex';
+
+    document.getElementById('btnDelCancel').onclick = () => { modal.style.display = 'none'; };
+    document.getElementById('btnDelConfirm').onclick = () => {
+        members = members.filter(x => x.id !== id && x.parentId !== id);
+        saveAll();
+        render();
+        modal.style.display = 'none';
+        document.getElementById('detailModal').style.display = 'none';
+    };
+};
+
+// Pastikan tombol Hapus di dalam modal Detail selalu memanggil jendela konfirmasi mewah ini
+window.addEventListener('click', function(e){
+    const delBtn = e.target.closest('#btnDeleteMember');
+    if(delBtn && typeof activeSelectedMemberId !== 'undefined' && activeSelectedMemberId){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        deleteMember(activeSelectedMemberId);
+    }
+}, true);
+// Jalur Langsung Bebas Macet: Pindah Edit Antar Profil Berkali-kali Tanpa Pernah Perlu Refresh
+const directShowDetHook = showDet;
+showDet = function(id){
+    window._lastOpenedDetailId = id;
+    directShowDetHook(id);
+    const btnEd = document.getElementById('btnEditMember');
+    if(btnEd){
+        btnEd.setAttribute('onclick', `event.stopPropagation();document.getElementById('detailModal').style.display='none';isEditFormDirty=false;openEditModal('${id}')`);
+    }
+};
+
+// Pastikan setelah tombol Simpan Perubahan diklik, semua layar penutup benar-benar hilang
+document.getElementById('addForm')?.addEventListener('submit', function(){
+    setTimeout(() => {
+        isEditFormDirty = false;
+        ['addModal', 'detailModal', 'customSaveConfirmModal', 'cropModal'].forEach(mid => {
+            const el = document.getElementById(mid);
+            if(el) el.style.display = 'none';
+        });
+    }, 30);
+});
+// Perbaikan Pasti openEditModal & openAddModal: Bebas Error #childInputs & 100% Lancar Tanpa Refresh
+openEditModal = function(id){
+    const m = members.find(x => x.id === id);
+    if(!m) return;
+    isEditFormDirty = false;
+    croppedMain = '';
+    croppedSpouse = '';
+    document.getElementById('detailModal').style.display = 'none';
+    document.getElementById('addModal').style.display = 'flex';
+    document.getElementById('modalTitle').innerText = 'Edit: ' + m.name;
+    document.getElementById('inpId').value = m.id;
+    document.getElementById('inpName').value = m.name;
+    if(document.getElementById('lifeDeceased')) document.getElementById(m.lifeStatus === 'Wafat' ? 'lifeDeceased' : 'lifeAlive').checked = true;
+    document.getElementById('inpSpouse').value = m.spouse || '';
+    if(document.getElementById('roleSuami')) document.getElementById(m.spouseRole === 'Suami' ? 'roleSuami' : 'roleIstri').checked = true;
+    if(document.getElementById('inpSpousePhone')) document.getElementById('inpSpousePhone').value = m.spousePhone || '';
+    if(document.getElementById('spActStd')) document.getElementById(m.spActType === 'Pelajar' ? 'spActStd' : 'spActJob').checked = true;
+    if(document.getElementById('inpSpouseJob')) document.getElementById('inpSpouseJob').value = m.spouseJob || '';
+    if(document.getElementById('inpSpouseOrigin')) document.getElementById('inpSpouseOrigin').value = m.spouseOrigin || '';
+    document.getElementById('inpDob').value = m.dob || '';
+    document.getElementById('inpPhone').value = m.phone || '';
+    if(document.getElementById('actStd')) document.getElementById(m.actType === 'Pelajar' ? 'actStd' : 'actJob').checked = true;
+    if(document.getElementById('inpJob')) document.getElementById('inpJob').value = m.job || '';
+    document.getElementById('inpAddress').value = m.address || '';
+    fillParentSel(m.parentId, m.id);
+    if(typeof renderSpouseChildAccordions === 'function') renderSpouseChildAccordions(id);
+    const ci = document.getElementById('childInputs');
+    if(ci) ci.innerHTML = '';
+};
+// Manajemen Daftar Anak Terpadu di Jendela Edit: Tampil Nama yang Sudah Ada + Geser Urutan (⬆️⬇️) + Laci Buka-Tutup Pasangan > 1
+function moveChildOrderInArray(parentId, childId, dir, motherIdxFilter = null){
+    const siblings = members.filter(m => m.parentId === parentId && (motherIdxFilter === null || Number(m.motherIdx || 0) === motherIdxFilter));
+    const pos = siblings.findIndex(x => x.id === childId);
+    if(pos === -1) return;
+    const swapPos = pos + dir;
+    if(swapPos < 0 || swapPos >= siblings.length) return;
+
+    const idxA = members.findIndex(x => x.id === siblings[pos].id);
+    const idxB = members.findIndex(x => x.id === siblings[swapPos].id);
+    if(idxA !== -1 && idxB !== -1){
+        const temp = members[idxA];
+        members[idxA] = members[idxB];
+        members[idxB] = temp;
+        saveAll();
+        render();
+    }
+}
+
+function buildSmartChildrenBox(memberId, openSpIdx = -1){
+    const cbox = document.querySelector('#addModal .cbox');
+    if(!cbox) return;
+    const spVal = (document.getElementById('inpSpouse')?.value || '').trim();
+    const spouses = spVal.split(',').map(s => s.trim()).filter(Boolean);
+    const existingKids = memberId ? members.filter(m => m.parentId === memberId) : [];
+
+    // KASUS A: Pasangan 0 atau 1 orang -> Tampilkan daftar anak yang sudah ada (bisa geser urutan ⬆️⬇️) + kolom tambah baru
+    if(spouses.length <= 1){
+        let existHTML = existingKids.map((k, idx) => `
+            <div class="existing-child-chip" style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.08);padding:6px 8px;border-radius:7px;margin-bottom:5px;font-size:12px">
+                <span><b>${idx + 1}.</b> ${k.name}</span>
+                <div style="display:flex;gap:4px">
+                    <button type="button" title="Geser Naik" onclick="moveChildOrderInArray('${memberId}','${k.id}',-1);buildSmartChildrenBox('${memberId}')" style="padding:2px 6px;font-size:11px;background:#0284c7;border-radius:5px" ${idx === 0 ? 'disabled' : ''}>⬆️</button>
+                    <button type="button" title="Geser Turun" onclick="moveChildOrderInArray('${memberId}','${k.id}',1);buildSmartChildrenBox('${memberId}')" style="padding:2px 6px;font-size:11px;background:#0284c7;border-radius:5px" ${idx === existingKids.length - 1 ? 'disabled' : ''}>⬇️</button>
+                </div>
+            </div>
+        `).join('');
+
+        cbox.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                <strong style="font-size:13px">👨‍👩‍👧‍👦 Daftar & Tambah Anak (${existingKids.length} Anak):</strong>
+                <button type="button" style="padding:4px 10px;font-size:12px" onclick="addChildField()">+ Buat Kolom</button>
+            </div>
+            ${existHTML ? `<div style="margin-bottom:8px">${existHTML}</div>` : ''}
+            <div id="childInputs"></div>`;
+        return;
+    }
+
+    // KASUS B: Pasangan > 1 orang -> Laci buka-tutup per pasangan + geser urutan ⬆️⬇️ + pindah ibu kandung ⇄
+    let html = `<div style="font-size:13px;font-weight:800;margin-bottom:4px">👨‍👩‍👧‍👦 Anak per Pasangan (Klik untuk Buka / Tutup):</div>`;
+    spouses.forEach((spName, idx) => {
+        const kidsOfThisSpouse = existingKids.filter(k => Number(k.motherIdx || 0) === idx);
+        const otherSpouses = spouses.map((n, i) => ({ n, i })).filter(x => x.i !== idx);
+        const isOpened = (openSpIdx === idx);
+
+        let existHTML = kidsOfThisSpouse.map((k, kIdx) => {
+            const moveBtns = otherSpouses.map(o => `<button type="button" title="Pindah ke ${o.n}" onclick="assignExistingChildMother('${k.id}', ${o.i}, '${o.n.replace(/'/g,"\\'")}');buildSmartChildrenBox('${memberId}', ${idx})" style="font-size:10px;padding:2px 6px;background:#d97706;border-radius:5px;white-space:nowrap">⇄ ${o.n.split(' ')[0]}</button>`).join(' ');
+            return `
+            <div class="existing-child-chip" style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.08);padding:6px 8px;border-radius:7px;margin-bottom:5px;font-size:12px;gap:4px">
+                <span><b>${kIdx + 1}.</b> ${k.name}</span>
+                <div style="display:flex;gap:3px;align-items:center">
+                    <button type="button" title="Geser Naik" onclick="moveChildOrderInArray('${memberId}','${k.id}',-1,${idx});buildSmartChildrenBox('${memberId}', ${idx})" style="padding:2px 5px;font-size:10px;background:#0284c7;border-radius:5px" ${kIdx === 0 ? 'disabled' : ''}>⬆️</button>
+                    <button type="button" title="Geser Turun" onclick="moveChildOrderInArray('${memberId}','${k.id}',1,${idx});buildSmartChildrenBox('${memberId}', ${idx})" style="padding:2px 5px;font-size:10px;background:#0284c7;border-radius:5px" ${kIdx === kidsOfThisSpouse.length - 1 ? 'disabled' : ''}>⬇️</button>
+                    ${moveBtns}
+                </div>
+            </div>`;
+        }).join('');
+
+        html += `
+        <div class="sp-acc-item" style="border:1.5px solid rgba(212,175,55,0.45);border-radius:10px;margin-top:8px;overflow:hidden">
+            <div class="sp-acc-hdr" onclick="toggleSpouseAcc(${idx})" style="display:flex;justify-content:space-between;align-items:center;padding:9px 12px;background:rgba(212,175,55,0.16);cursor:pointer;font-size:12.5px;font-weight:800;color:#fde68a">
+                <span>💑 Pasangan ${idx + 1}: ${spName} (${kidsOfThisSpouse.length} Anak)</span>
+                <span id="spAccArrow_${idx}" style="font-size:11px">${isOpened ? '▲ Tutup' : '▼ Buka'}</span>
+            </div>
+            <div class="sp-acc-body ${isOpened ? 'open' : ''}" id="spAccBody_${idx}" style="padding:10px">
+                ${existHTML ? `<div style="margin-bottom:8px">${existHTML}</div>` : ''}
+                <div id="spNewChildList_${idx}"></div>
+                <button type="button" onclick="addChildForSpouse(${idx}, '${spName.replace(/'/g,"\\'")}')" style="width:100%;padding:6px;font-size:12px;margin-top:4px;background:#15803d">+ Tambah Anak dari ${spName}</button>
+            </div>
+        </div>`;
+    });
+    cbox.innerHTML = html;
+}
+
+renderSpouseChildAccordions = buildSmartChildrenBox;
+document.getElementById('inpSpouse')?.addEventListener('input', () => {
+    buildSmartChildrenBox(document.getElementById('inpId')?.value || '');
+});
+// Pemantau Otomatis Saat Jendela Edit (#addModal) Dibuka: Langsung Muat Daftar Anak + Tombol Geser Urutan + Laci Pasangan > 1
+(function watchAddModalOpen(){
+    const modalEl = document.getElementById('addModal');
+    if(!modalEl) return;
+    const obs = new MutationObserver(() => {
+        if(modalEl.style.display === 'flex' || modalEl.style.display === 'block'){
+            const curId = document.getElementById('inpId')?.value || '';
+            if(typeof buildSmartChildrenBox === 'function') buildSmartChildrenBox(curId);
+        }
+    });
+    obs.observe(modalEl, { attributes: true, attributeFilter: ['style'] });
+})();
 
 render();
 </script>
